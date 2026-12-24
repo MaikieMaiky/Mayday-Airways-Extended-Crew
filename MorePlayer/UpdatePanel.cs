@@ -22,7 +22,11 @@ namespace MorePlayer
         private bool _auto = true, _preview, _failed, _lastZh;
         private float _next, _deadline;
         private PauseScreen _pause;
-        private UIButton _open, _action, _close, _channel, _automatic;
+        private UIButton _open, _action, _close, _channel, _automatic, _remove;
+        private static readonly string Uninstaller = Path.Combine(Root,"ExtendedCrew.Uninstall.exe");
+        private Process _removal;
+        private string _beforeRemoval;
+        private bool _migration;
         private GameObject _panel;
         private UIText _headline, _body;
         private bool Busy => _state == "checking" || _state == "downloading" || _state == "waiting";
@@ -57,6 +61,16 @@ namespace MorePlayer
         {
             try
             {
+                if (!File.Exists(Uninstaller) && File.Exists(Path.Combine(Root,"ExtendedCrew.Updater.exe")))
+                {
+                    // Older helpers can only replace two files. Registration never uses the network.
+                    try
+                    {
+                        using (var p = Process.Start(new ProcessStartInfo(Path.Combine(Root,"ExtendedCrew.Updater.exe"),"--register")
+                            { UseShellExecute=false, CreateNoWindow=true })) _migration = p != null;
+                    }
+                    catch (Exception e) { MaxLog.Warn("Uninstaller registration: " + e.Message); }
+                }
                 if (File.Exists(Config))
                 {
                     foreach (var line in File.ReadAllLines(Config))
@@ -92,7 +106,7 @@ namespace MorePlayer
                         return;
                     }
                 }
-                if (_auto) StartRequest(false, true);
+                if (_auto && !_migration) StartRequest(false, true);
             }
             catch (Exception e) { Error(e); }
         }
@@ -108,9 +122,23 @@ namespace MorePlayer
             catch (Exception e) { Error(e); }
         }
 
+        private void OpenRemoval()
+        {
+            if (Busy || _removal != null || _state == "recovery") return;
+            try
+            {
+                if (!File.Exists(Uninstaller)) { SetState("noUninstaller"); return; }
+                _beforeRemoval = _state;
+                _removal = Process.Start(new ProcessStartInfo(Uninstaller,"") { UseShellExecute=false });
+                if (_removal == null) throw new IOException("No removal process");
+                SetState("removing");
+            }
+            catch (Exception e) { MaxLog.Warn("Uninstaller: " + e.Message); SetState("noUninstaller"); }
+        }
+
         private void StartRequest(bool download, bool automatic = false)
         {
-            if (Busy) return;
+            if (Busy || _removal != null || _state == "recovery") return;
             try
             {
                 string exe = Path.Combine(Root,"ExtendedCrew.Updater.exe");
@@ -144,6 +172,12 @@ namespace MorePlayer
             _next = Time.unscaledTime + (_state == "waiting" ? 3f : .4f);
             try
             {
+                if (_removal != null && _removal.HasExited)
+                {
+                    _removal.Dispose();
+                    _removal = null;
+                    SetState(_beforeRemoval ?? "idle");
+                }
                 if (Busy)
                 {
                     if (File.Exists(Status))
@@ -232,12 +266,13 @@ namespace MorePlayer
             _body = UIF.Text(card,"Description","",21,UITheme.InkSoft,TextAlignmentOptions.TopLeft,false,true).PlainOnly();
             _body.AutoSize(15);
             UIF.At(_body.Rect,Center,new Vector2(0,7),new Vector2(596,104));
-            _automatic = Button(card,"Auto",() => { if (!Busy) { _auto = !_auto; Save(); } },
+            _automatic = Button(card,"Auto",() => { if (!Busy && _removal == null && _state != "recovery") { _auto = !_auto; Save(); } },
                 ButtonStyle.Secondary,-153,-75,288,44);
-            _channel = Button(card,"Channel",() => { if (!Busy) { _preview = !_preview; Save(); } },
+            _channel = Button(card,"Channel",() => { if (!Busy && _removal == null && _state != "recovery") { _preview = !_preview; Save(); } },
                 ButtonStyle.Secondary,153,-75,288,44);
-            _close = Button(card,"Back",() => _panel.SetActive(false),ButtonStyle.Ghost,-200,-143,192,54);
-            _action = Button(card,"Check",() => StartRequest(_state == "available"),ButtonStyle.Primary,107,-143,380,54);
+            _close = Button(card,"Back",() => _panel.SetActive(false),ButtonStyle.Ghost,-246,-143,102,54);
+            _remove = Button(card,"Uninstall",OpenRemoval,ButtonStyle.Secondary,-98,-143,174,54);
+            _action = Button(card,"Check",() => StartRequest(_state == "available"),ButtonStyle.Primary,148,-143,298,54);
             Refresh();
             MaxLog.Info("Update panel ready");
         }
@@ -251,6 +286,12 @@ namespace MorePlayer
                 "Check GitHub for a compatible release. You choose whether to download it.");
             switch (_state)
             {
+                case "removing":
+                    headline = L("请在卸载窗口确认","Confirm in the uninstall window");
+                    body = L("如未看到窗口，请按 Alt + Tab 切换。确认后正常退出游戏即可卸载，等待时可以取消。", "Use Alt + Tab to switch windows. Confirm, then exit normally. You can cancel while waiting."); break;
+                case "noUninstaller":
+                    headline = L("无法打开卸载程序","Uninstaller unavailable");
+                    body = L("请退出游戏，使用同版本安装器卸载。", "Exit the game and use the matching installer to uninstall."); break;
                 case "checking": headline = L("正在检查更新…","Checking for updates…"); break;
                 case "current": headline = L("当前通道暂无新版","No newer release in this channel"); break;
                 case "recent":
@@ -290,9 +331,12 @@ namespace MorePlayer
             _close.Label.Text = L("返回","Back");
             _action.Label.Text = offer ? L("下载并在退出后安装","Download and install on exit") :
                 Busy ? headline : L("检查更新","Check for updates");
-            _channel.SetInteractable(!Busy && _state != "recovery");
-            _automatic.SetInteractable(!Busy && _state != "recovery");
-            _action.SetInteractable(!Busy && _state != "recovery");
+            _remove.Label.Text = L("退出后卸载","Uninstall on exit");
+            bool enabled = !Busy && _removal == null && _state != "recovery";
+            _remove.SetInteractable(enabled);
+            _channel.SetInteractable(enabled);
+            _automatic.SetInteractable(enabled);
+            _action.SetInteractable(enabled);
         }
     }
 }

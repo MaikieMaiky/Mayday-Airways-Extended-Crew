@@ -7,7 +7,7 @@ $root=Split-Path $PSScriptRoot
 $dir=Join-Path $root ('dist/migration-'+[guid]::NewGuid().ToString('N'))
 $fixture=Join-Path $dir 'simulation'
 $old="$root/dist/local/ExtendedCrew-0.2.0-win-x64.zip"
-if ((Get-FileHash -LiteralPath $old).Hash -ne 'f19e84ce5bd4b259ff5be135bbfc0e03d7612f37c8f92b05d33ec7f235691f4e') {throw 'Requires the archived 0.2.0 build.'}
+if ((Get-FileHash -LiteralPath $old).Hash -ne 'f19e84ce5bd4b259ff5be135bbfc0e03d7612f37c8f92b05d33ec7f235691f4e') {throw 'Requires archived 0.2.0 build'}
 $info=([xml](Get-Content "$root/Release.props" -Raw -Encoding UTF8)).Project.PropertyGroup
 $version=$info.Version
 $name="ExtendedCrew-$version-win-x64.zip"
@@ -41,4 +41,10 @@ foreach ($path in 'MaydayMods/ExtendedCrew.dll','ExtendedCrew.Updater.exe','winh
 }
 if ((Get-Content "$fixture/ExtendedCrew.cfg") -ne 'maxPlayers=7' -or (Get-Content "$fixture/MaydayMods/Other.dll") -ne 'other') {throw 'Migration overwrote user files'}
 Write-Host "PASS real 0.2.0 helper inspected and applied $version locally, config and other mod preserved"
+$p=Start-Process -FilePath "$fixture/ExtendedCrew.Updater.exe" -ArgumentList '--register' -WorkingDirectory $fixture -WindowStyle Hidden -PassThru -Wait
+if ($p.ExitCode -or (Get-FileHash "$fixture/ExtendedCrew.Uninstall.exe").Hash -ne (Get-FileHash "$fixture/ExtendedCrew.Updater.exe").Hash){throw 'First run migration failed'}
+Set-Content "$fixture/ExtendedCrew.update.cfg" 'autoCheck=false'
+& "$dir/new/Setup.ps1" -GameDir $fixture -Uninstall -ResetSettings
+if ((Test-Path "$fixture/ExtendedCrew.cfg") -or (Test-Path "$fixture/ExtendedCrew.update.cfg") -or !(Test-Path "$fixture/MaydayMods/Other.dll") -or !(Test-Path "$fixture/winhttp.dll")){throw 'Reset settings or shared files'}
+Write-Host 'PASS registration after old helper and optional settings reset'
 Write-Host "Fixture: $dir"

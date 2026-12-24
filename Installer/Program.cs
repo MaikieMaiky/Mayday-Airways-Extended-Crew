@@ -57,7 +57,7 @@ namespace ExtendedCrew.Setup
             {
                 bool present=File.Exists(Path.Combine(Game,Package.Plugin));
                 Package.Check(Game,present);
-                result.Text=present ? "本版已安装。需要移除时请选择卸载模组。" : "游戏版本匹配，可以安装。请在退出游戏后操作。";
+                result.Text=present ? "本版已安装。可删除安装包，后续可从 Windows 设置卸载。" : "游戏版本匹配，可以安装。请在退出游戏后操作。";
             }
             catch (Exception e) { result.Text=e.Message; }
         }
@@ -67,9 +67,17 @@ namespace ExtendedCrew.Setup
             {
                 Package.Check(Game,uninstall);
                 var action=uninstall ? "卸载" : "安装";
-                if (MessageBox.Show(this,"确认"+action+" Extended Crew v"+Package.Version+"？\n"+Game,action,
+                bool keep=true;
+                if (uninstall)
+                {
+                    var choice=MessageBox.Show(this,"卸载此目录的 Extended Crew 并保留设置吗？\n"+Game+"\n\n是：保留设置\n否：将设置移入备份\n取消：不卸载",action,
+                        MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question,MessageBoxDefaultButton.Button3);
+                    if (choice==DialogResult.Cancel) return;
+                    keep=choice==DialogResult.Yes;
+                }
+                else if (MessageBox.Show(this,"确认安装 Extended Crew v"+Package.Version+"？\n"+Game+"\n将为当前用户添加 Windows 卸载入口。",action,
                     MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK) return;
-                result.Text=Package.Apply(Game,uninstall);
+                result.Text=Package.Change(Game,uninstall,keep);
                 MessageBox.Show(this,result.Text,action,MessageBoxButtons.OK,MessageBoxIcon.Information);
             }
             catch (Exception e) { result.Text=e.Message; MessageBox.Show(this,e.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Warning); }

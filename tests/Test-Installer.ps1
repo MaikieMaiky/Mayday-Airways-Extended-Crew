@@ -39,6 +39,14 @@ function Test-CrewInstalled {
     }
 }
 Test-CrewInstalled
+$maint=$assembly.GetType('ExtendedCrew.Maintenance',$true)
+$key=$maint.GetMethod('Key',$flags).Invoke($null,@($fixture))
+$entry=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($key)
+try {
+    if ($entry.GetValue('DisplayVersion') -ne $v -or $entry.GetValue('UninstallString') -ne ('"'+[IO.Path]::GetFullPath("$fixture/ExtendedCrew.Uninstall.exe")+'"')){throw 'registration'}
+} finally { $entry.Dispose() }
+if ((Get-FileHash -LiteralPath "$fixture/ExtendedCrew.Uninstall.exe").Hash -ne (Get-FileHash -LiteralPath "$fixture/ExtendedCrew.Updater.exe").Hash){throw 'standalone uninstaller'}
+Write-Host 'PASS HKCU version, quoted uninstall command and standalone uninstaller'
 Write-Host 'PASS embedded files match ZIP payload'
 Assert-CrewReject $false 'ExtendedCrew.dll'
 $lock=[IO.File]::Open("$fixture/winhttp.dll",'Open','Read','Read')
@@ -56,4 +64,6 @@ Invoke-CrewInstaller 'Apply' @($fixture,$true)
 if (!(Test-Path -LiteralPath "$fixture/winhttp.dll") -or (Test-Path -LiteralPath "$fixture/MaydayMods/ExtendedCrew.dll") -or
     (Get-Content -LiteralPath "$fixture/MaydayMods/other.dll") -ne 'other' -or (Get-Content -LiteralPath "$fixture/ExtendedCrew.cfg") -ne 'maxPlayers=6'){throw 'unexpected cleanup'}
 Write-Host 'PASS retained settings, other mod and shared loader'
+if ([Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($key) -or (Test-Path -LiteralPath "$fixture/ExtendedCrew.Uninstall.exe")){throw 'stale uninstall entry'}
+Write-Host 'PASS unregistered after removal'
 Write-Host "Fixture: $dir"

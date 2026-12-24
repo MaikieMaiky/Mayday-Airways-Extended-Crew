@@ -18,8 +18,8 @@ try {
     Set-Content "$dummy/test-fixture.only" 'test'
     Set-Content "$dummy/ExtendedCrew.cfg" 'user' -NoNewline
     Set-Content "$dummy/MaydayMods/Other.dll" 'other' -NoNewline
-    foreach ($project in 'Updater','MorePlayer') {
-        dotnet build $project -c Release --nologo "-p:Version=$next" "-p:GameDir=$game" "-p:OutputPath=$dir/next"
+    foreach ($project in 'MorePlayer','Updater') {
+        dotnet build $project -c Release --nologo "-p:Version=$next" "-p:GameDir=$game" "-p:OutputPath=$dir/next" "-p:CrewPlugin=$dir/next/ExtendedCrew.dll"
         if ($LASTEXITCODE) { throw 'Fixture build failed.' }
     }
     dotnet build tests/UpdateTests -c Release --nologo

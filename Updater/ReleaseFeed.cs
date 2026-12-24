@@ -103,7 +103,8 @@ namespace ExtendedCrew.Update
         internal static Release[] Candidates(byte[] json, bool preview)
         {
             return Json.Deserialize<Release[]>(Encoding.UTF8.GetString(json))
-                .Where(r => r != null && !r.draft && (preview || !r.prerelease) && ParseTag(r.tag_name) > Current)
+                .Where(r => r != null && !r.draft && (preview || !r.prerelease) &&
+                    r.tag_name != "v3.0.0" && ParseTag(r.tag_name) > Current)
                 .OrderByDescending(r => ParseTag(r.tag_name)).ThenBy(r => r.prerelease).ToArray();
         }
 

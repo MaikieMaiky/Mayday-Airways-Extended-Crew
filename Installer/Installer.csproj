@@ -10,6 +10,7 @@
     <OutputPath>bin/</OutputPath>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Updater/Maintenance.cs" Link="Maintenance.cs" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
     <EmbeddedResource Include="../Release.props" LogicalName="Release.props" />

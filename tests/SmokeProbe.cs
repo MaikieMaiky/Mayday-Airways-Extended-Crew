@@ -175,6 +175,8 @@ namespace Doorstop
                     throw new Exception("no UI");
                 }
                 Log("menu " + Application.version);
+                if (File.Exists("ExtendedCrew.restart-test") && !File.ReadAllText("ExtendedCrew.cfg").Contains("keep comment"))
+                    throw new Exception("startup rewrote config");
                 TestCapacity();
                 TestFizzy();
                 end = new EndInfo { crewIds = new uint[8], crewNames = new string[8], crewDeaths = new byte[8] };
@@ -224,7 +226,16 @@ namespace Doorstop
                 if (button == null || !button.gameObject.activeInHierarchy) throw new Exception("Missing updater UI");
                 button.onClick();
                 if (!((GameObject)Read(updates,"_panel")).activeInHierarchy) throw new Exception("Update panel");
+                var remove=(UIButton)Read(updates,"_remove");
+                if (remove==null || !remove.gameObject.activeInHierarchy) throw new Exception("Missing uninstall button");
                 Log("Update panel opened through native pause button, status " + Read(updates, "_state"));
+                Log("PASS in-game uninstall button");
+                if (File.Exists("ExtendedCrew.restart-test"))
+                {
+                    remove.onClick();
+                    if ((string)Read(updates,"_state")!="removing") throw new Exception("uninstaller launch");
+                    Log("REMOVAL OPEN");
+                }
                 if (File.Exists("ExtendedCrew.update-test"))
                 {
                     if ((string)Read(updates, "_state") != "invalid") throw new Exception("lost validation failure");
@@ -304,6 +315,13 @@ namespace Doorstop
                     }
                     if (step != 8 || status != "waiting") throw new Exception("update state " + status);
                     Log("PASS confirmed download and waiting for exit");
+                }
+                if (File.Exists("ExtendedCrew.restart-test"))
+                {
+                    var active=UnityEngine.Object.FindFirstObjectByType<MorePlayer.UpdatePanel>();
+                    if ((string)Read(active,"_state")=="removing" && Time.unscaledTime<30) return;
+                    if ((string)Read(active,"_state")!="installed") throw new Exception("cancellation did not restore controls");
+                    Log("PASS uninstall cancelled and controls restored");
                 }
                 Log("PASS");
                 Finish();

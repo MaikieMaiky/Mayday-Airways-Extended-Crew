@@ -84,7 +84,7 @@ namespace MorePlayer
             }
 
             Limit = Clamp(v);
-            Save(); // normalize a hand-edited or missing file
+            if (!File.Exists(ConfigPath)) Save(); // Never rewrite an existing file just by starting the game.
             MaxLog.Info($"config loaded: {Key}={Limit}");
         }
 

@@ -89,7 +89,7 @@
           </li>
           <li>
             <h3>双击安装器</h3>
-            <p>运行 <code>ExtendedCrew.Setup.exe</code>，确认识别到的游戏目录，点击「安装模组」。</p>
+            <p>运行 <code>ExtendedCrew.Setup.exe</code>，核对目录并安装。成功后可删除 ZIP 和解压文件夹。</p>
           </li>
           <li>
             <h3>开房邀请好友</h3>
@@ -130,8 +130,7 @@
           <div class="release">
             <h3>v@@version@@ <span>@@channel@@</span></h3>
             <p>
-              新增 Windows 图形安装器，自动识别 Steam 游戏目录。遇到 GitHub
-              限流时，游戏内会显示下次可检查的时间。
+              安装后可以删除下载包。支持从 Windows 设置、游戏目录或游戏内卸载。更新时会同步升级卸载程序。
             </p>
             <p>
               按 <kbd>Esc</kbd> → 模组更新 →
@@ -170,8 +169,12 @@
           <details>
             <summary>如何卸载并保留设置？</summary>
             <p>
-              退出游戏和更新助手，打开与当前模组版本相同的安装包，双击
-              ExtendedCrew.Setup.exe，选择「卸载模组」。安装器会保留配置和备份。
+              在 Windows「设置 → 应用 → 已安装的应用」中搜索 Extended Crew，或双击游戏目录里的
+              <code>ExtendedCrew.Uninstall.exe</code>。默认保留设置，无需安装包。
+            </p>
+            <p>
+              游戏内按 Esc → 模组更新 → 退出后卸载。在弹出的窗口确认后正常退出游戏。等待期间可以取消。
+              取消勾选「保留房间人数和更新设置」会把设置移入备份，重装后使用默认值。
             </p>
           </details>
         </div>

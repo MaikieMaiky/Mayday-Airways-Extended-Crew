@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -18,11 +17,7 @@ namespace ExtendedCrew.Setup
         private static readonly XElement Info = XElement.Parse(System.Text.Encoding.UTF8.GetString(Bytes("Release.props")).TrimStart('\uFEFF')).Element("PropertyGroup");
         internal static string Version => (string)Info.Element("Version");
         internal static string Build => (string)Info.Element("SteamBuild");
-        internal static byte[] Bytes(string file)
-        {
-            using (var s = typeof(Package).Assembly.GetManifestResourceStream(Path.GetFileName(file)))
-            using (var ms = new MemoryStream()) { s.CopyTo(ms); return ms.ToArray(); }
-        }
+        internal static byte[] Bytes(string file) => Maintenance.Resource(file);
         private static string Hash(string path)
         {
             using (var stream = File.OpenRead(path))
@@ -48,85 +43,64 @@ namespace ExtendedCrew.Setup
             return "";
         }
         internal static string FindSteam() => Detect(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", "") as string);
-        private static bool Running(string name)
-        {
-            var list = Process.GetProcessesByName(name);
-            foreach (var p in list) p.Dispose();
-            return list.Length > 0;
-        }
         internal static string[] Check(string game, bool remove)
         {
-            if (!Path.IsPathRooted(game) || !File.Exists(Path.Combine(game, "MaydayAirways.exe")))
-                throw new IOException("请选择包含 MaydayAirways.exe 的游戏文件夹。");
-            if (Running("MaydayAirways") || Running("ExtendedCrew.Updater") || Running("ExtendedCrew.UpdateWorker"))
-                throw new IOException("请先退出游戏，等待更新助手结束。");
-            string mods = Path.Combine(game, "MaydayMods");
-            if (File.Exists(mods) || (Directory.Exists(mods) && (File.GetAttributes(mods) & FileAttributes.ReparsePoint) != 0))
-                throw new IOException("MaydayMods 路径异常，已停止操作。");
-            bool other = Directory.Exists(mods) && Directory.EnumerateFiles(mods, "*.dll").Any(f => !string.Equals(Path.GetFileName(f), "ExtendedCrew.dll", StringComparison.OrdinalIgnoreCase));
-            if (remove)
-            {
-                var owned = other ? Files.Take(2).ToArray() : Files;
-                foreach (string name in owned)
-                {
-                    var path = Path.Combine(game, name);
-                    if (!File.Exists(path) || (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0 || !File.ReadAllBytes(path).SequenceEqual(Bytes(name)))
-                        throw new IOException("文件缺失、已修改或版本不同。请使用与当前安装版本匹配的安装包。\n" + name);
-                }
-                return owned;
-            }
+            Maintenance.ValidateRoot(game);
+            Maintenance.Stopped();
+            if (Maintenance.Running("ExtendedCrew.Uninstall")) throw new IOException("请先关闭已打开的卸载窗口。");
+            if (remove) return Maintenance.CheckRemoval(game, Bytes(Maintenance.Helper), true);
+            string mods = Path.Combine(game,"MaydayMods");
+            bool other = Directory.Exists(mods) && Directory.EnumerateFiles(mods,"*.dll").Any();
             var managed = Path.Combine(game, @"MaydayAirways_Data\Managed\Assembly-CSharp.dll");
             if (!File.Exists(managed) || Hash(managed) != (string)Info.Element("GameAssemblySha256"))
                 throw new IOException("游戏版本不兼容，需要 Steam 正式版 Build " + Build + "。");
-            foreach (string file in Files.Concat(new[]{"BepInEx", "MelonLoader", "version.dll", "winmm.dll", "dinput8.dll", "dxgi.dll"}))
+            foreach (string file in Files.Concat(new[]{Maintenance.Uninstaller, "BepInEx", "MelonLoader", "version.dll", "winmm.dll", "dinput8.dll", "dxgi.dll"}))
             {
                 var target = Path.Combine(game, file);
                 if (File.Exists(target) || Directory.Exists(target)) throw new IOException("发现已有文件，请先检查旧版或其他模组。\n" + file);
             }
             if (other) throw new IOException("MaydayMods 已有其他插件，请先检查冲突。");
-            return Files;
+            return Files.Concat(new[] {Maintenance.Uninstaller}).ToArray();
         }
-        internal static string Apply(string game, bool remove)
+        internal static string Apply(string game, bool remove) => Change(game,remove,true);
+        internal static string Change(string game, bool remove, bool keep) => Maintenance.Exclusive(game, () =>
+            remove ? Maintenance.Remove(game,Bytes(Maintenance.Helper),keep) : Install(game));
+
+        static string Install(string game)
         {
-            var files = Check(game, remove);
-            var folder = Path.Combine(game, (remove ? "ExtendedCrew-disabled-" : "ExtendedCrew-install-") + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(folder);
-            var moved = new Stack<(string from, string to)>();
+            var files = Check(game,false);
+            var folder = Directory.CreateDirectory(Path.Combine(game,"ExtendedCrew-install-" + Guid.NewGuid().ToString("N"))).FullName;
+            var moved = new Stack<string>();
             try
             {
-                if (!remove)
-                {
-                    foreach (var file in files)
-                    {
-                        var path = Path.Combine(folder, Path.GetFileName(file));
-                        var bytes = Bytes(file);
-                        File.WriteAllBytes(path, bytes);
-                        if (!File.ReadAllBytes(path).SequenceEqual(bytes)) throw new IOException("文件校验失败。" + file);
-                    }
-                    Directory.CreateDirectory(Path.Combine(game,"MaydayMods"));
-                }
-                if (!files.SequenceEqual(Check(game, remove))) throw new IOException("游戏目录有变化，请重试。");
                 foreach (var file in files)
                 {
-                    var live = Path.Combine(game, file);
-                    var staged = Path.Combine(folder, Path.GetFileName(file));
-                    var from = remove ? live : staged;
-                    var to = remove ? staged : live;
-                    File.Move(from, to);
-                    moved.Push((from, to));
+                    var path = Path.Combine(folder, Path.GetFileName(file));
+                    var bytes = Bytes(file == Maintenance.Uninstaller ? Maintenance.Helper : file);
+                    File.WriteAllBytes(path, bytes);
+                    if (!Maintenance.Matches(path,bytes)) throw new IOException("文件校验失败。" + file);
                 }
+                Directory.CreateDirectory(Path.Combine(game,"MaydayMods"));
+                Check(game,false);
+                foreach (var file in files)
+                {
+                    Maintenance.Stopped();
+                    File.Move(Path.Combine(folder,Path.GetFileName(file)),Path.Combine(game,file));
+                    moved.Push(file);
+                }
+                Maintenance.Register(game,Version);
             }
             catch (Exception error)
             {
                 bool restored = true;
-                foreach (var f in moved)
-                    try { File.Move(f.to, f.from); } catch { restored = false; }
-                if (!restored) throw new IOException("回退不完整，请检查游戏目录及备份。\n" + folder, error);
+                foreach (var file in moved)
+                    try { File.Move(Path.Combine(game,file),Path.Combine(folder,Path.GetFileName(file))); }
+                    catch { restored = false; }
+                if (!restored) throw new IOException("回退不完整，请检查备份。\n" + folder,error);
                 throw;
             }
-            if (remove) return "卸载完成。已保留配置和备份。\n" + folder;
-            try { Directory.Delete(folder, false); } catch (IOException) { }
-            return "安装完成。从 Steam 启动游戏，创建好友房后按 Esc 调整人数。";
+            try { Directory.Delete(folder,false); } catch (IOException) { }
+            return "安装完成。关闭安装器后可删除 ZIP 和解压文件夹。\n从 Steam 启动游戏，在好友房按 Esc 调整人数。\n卸载可在 Windows 设置 → 应用 → 已安装的应用中搜索 Extended Crew。";
         }
     }
 }

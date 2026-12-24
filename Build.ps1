@@ -12,6 +12,7 @@ try {
     $version = $info.Version
     if ($version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$' -or
         $info.ReleaseChannel -notin 'preview','stable') { throw 'Invalid Release.props' }
+    if ($version -eq '3.0.0') { throw 'Retired version number. Check Release.props.' }
     $tag = "v$version"
     $dir = Join-Path $PSScriptRoot 'dist'
     $out = Join-Path $dir 'local'

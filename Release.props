@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
-    <Version>3.0.0</Version>
-    <ReleaseNotes>新增 Windows 安装器和下载页。更新限流时显示下次检查时间。 / Windows installer, download page and rate limit handling.</ReleaseNotes>
+    <Version>0.3.1</Version>
+    <ReleaseNotes>新增独立卸载程序、Windows 设置入口和游戏内卸载。安装后可删除下载包。 / Uninstall via Windows, the game folder or the pause menu.</ReleaseNotes>
     <ReleaseChannel>preview</ReleaseChannel>
     <SupportedGameVersion>1.0.4</SupportedGameVersion>
     <SteamBuild>27206478</SteamBuild>

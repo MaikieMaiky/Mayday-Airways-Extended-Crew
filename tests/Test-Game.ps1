@@ -25,6 +25,13 @@ function Invoke-CrewProbe([string]$name) {
     Set-Content -LiteralPath "$copy/probe.log" -Value '' -Encoding utf8
     Set-Content -LiteralPath "$copy/ExtendedCrew.log" -Value '' -Encoding utf8
     $p = Start-Process -FilePath "$copy/MaydayAirways.exe" -ArgumentList "-silent-crashes -logFile $name.log" -WorkingDirectory $copy -WindowStyle Hidden -PassThru
+    if ($name -eq 'restart') {
+        for ($i=0;$i -lt 200 -and !$p.HasExited;$i++) {
+            $dialog=Get-Process -Name ExtendedCrew.Uninstall -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Join-Path $copy 'ExtendedCrew.Uninstall.exe') -and $_.MainWindowHandle -ne 0 }
+            if ($dialog) { [void]$dialog.CloseMainWindow(); break }
+            Start-Sleep -Milliseconds 100
+        }
+    }
     if (!$p.WaitForExit(75000)) {
         if ($p.Path -eq "$copy\MaydayAirways.exe") { $p.Kill(); $p.WaitForExit() }
         throw "$name timed out."
@@ -80,8 +87,9 @@ try {
 
     # Only change the test copy. Route the companion's HTTP requests to test responses.
     Copy-Item tests/OfflineFeed/bin/Release/net48/ExtendedCrew.Updater.exe $copy -Force
-    foreach ($project in 'Updater','MorePlayer') {
-        dotnet build $project -c Release --nologo "-p:Version=$next" "-p:GameDir=$game" "-p:OutputPath=$work/next"
+    Copy-Item tests/OfflineFeed/bin/Release/net48/ExtendedCrew.Updater.exe "$copy/ExtendedCrew.Uninstall.exe" -Force
+    foreach ($project in 'MorePlayer','Updater') {
+        dotnet build $project -c Release --nologo "-p:Version=$next" "-p:GameDir=$game" "-p:OutputPath=$work/next" "-p:CrewPlugin=$work/next/ExtendedCrew.dll"
         if ($LASTEXITCODE) { throw 'Fixture build failed.' }
     }
     Copy-Item "$work/next/ExtendedCrew.Updater.exe" "$work/package/payload" -Force
@@ -126,14 +134,30 @@ try {
     foreach ($file in 'ExtendedCrew.Updater.exe','MaydayMods/ExtendedCrew.dll') {
         if ((Get-FileHash "$copy/$file").Hash -ne (Get-FileHash "$work/package/payload/$file").Hash) { throw "Incorrect $file" }
     }
+    if ((Get-FileHash "$copy/ExtendedCrew.Uninstall.exe").Hash -ne (Get-FileHash "$copy/ExtendedCrew.Updater.exe").Hash) { throw 'Stale uninstaller' }
+    Write-Host 'PASS uninstaller updated with helper'
     Rename-Item -LiteralPath "$copy/ExtendedCrew.update-test" -NewName 'ExtendedCrew.restart-test'
+    Set-Content "$copy/ExtendedCrew.cfg" @('# keep comment','maxPlayers=8')
     Invoke-CrewProbe 'restart'
     if (!(Select-String -LiteralPath "$copy/ExtendedCrew.log" -SimpleMatch -Pattern "READY $next") -or
         !(Select-String -LiteralPath "$work/restart.txt" -SimpleMatch -Pattern 'status installed')) {
         throw 'Update was not acknowledged after restart.'
     }
     Write-Host "PASS offline $v -> $next and restart"
+    $assembly=[Reflection.Assembly]::Load([IO.File]::ReadAllBytes("$copy/ExtendedCrew.Uninstall.exe"))
+    $maint=$assembly.GetType('ExtendedCrew.Maintenance',$true)
+    $flags=[Reflection.BindingFlags]'Static,NonPublic'
+    $key=$maint.GetMethod('Key',$flags).Invoke($null,@($copy.psobject.BaseObject))
+    if ([Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\$key",'DisplayVersion','') -ne $next) { throw 'Stale version in Windows' }
+    $maint.GetMethod('Remove',$flags).Invoke($null,@($copy.psobject.BaseObject,[IO.File]::ReadAllBytes("$copy/ExtendedCrew.Uninstall.exe"),$true))
+    if ((Test-Path "$copy/ExtendedCrew.Uninstall.exe") -or !(Test-Path "$copy/MaydayMods/SmokeProbe.dll") -or [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($key)) {throw 'post-update removal failed'}
+    Write-Host 'PASS Windows version and removal after upgrade'
 } finally {
+    if (Test-Path "$copy/ExtendedCrew.test-only") {
+        $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes([IO.Path]::GetFullPath($copy).ToUpperInvariant()))).ToLowerInvariant()
+        $testKey="Software\Microsoft\Windows\CurrentVersion\Uninstall\ExtendedCrew-$hash"
+        if ([Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\$testKey",'InstallLocation','') -eq [IO.Path]::GetFullPath($copy)) { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKey($testKey,$false) }
+    }
     Pop-Location
     Write-Host "Fixture: $work"
 }

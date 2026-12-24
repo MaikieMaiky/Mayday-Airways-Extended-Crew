@@ -31,6 +31,9 @@ $expected = @(
     'LICENSE-UnityDoorstop.txt','UnityDoorstop-4.5.0-source.zip',
     'README.md','CHANGELOG.md','LICENSE','NOTICE.md','Setup.ps1','Release.props','ExtendedCrew.Setup.exe'
 )
+foreach ($binary in 'Installer/bin/ExtendedCrew.Setup.exe','Updater/bin/ExtendedCrew.Updater.exe','MorePlayer/bin/ExtendedCrew.dll') {
+    if ([Reflection.AssemblyName]::GetAssemblyName("$root/$binary").Version.ToString(3) -ne $info.Version) {throw "Wrong version $binary"}
+}
 $archive = [IO.Compression.ZipFile]::OpenRead($zip)
 try {
     $diff = Compare-Object $expected $archive.Entries.FullName -CaseSensitive

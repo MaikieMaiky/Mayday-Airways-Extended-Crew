@@ -100,10 +100,21 @@ namespace ExtendedCrew.Update
                     throw new InvalidDataException("assembly identity");
                 changes.Add((next,target,next + ".previous"));
             }
-            Swap(changes,running);
+            string uninstaller = Path.Combine(game,Maintenance.Uninstaller);
+            if (File.Exists(uninstaller))
+            {
+                if (!Maintenance.Matches(uninstaller,File.ReadAllBytes(Path.Combine(game,Helper))))
+                    throw new NotSupportedException("uninstaller modified");
+                var next = Path.Combine(dir, Maintenance.Uninstaller);
+                File.WriteAllBytes(next,payload[Helper]);
+                changes.Add((next,uninstaller,next + ".previous"));
+            }
+            Swap(changes,running, () => {
+                if (File.Exists(uninstaller)) Maintenance.Register(game,m.version);
+            });
         }
 
-        internal static void Swap(List<(string next,string target,string backup)> files, Func<bool> running)
+        internal static void Swap(List<(string next,string target,string backup)> files, Func<bool> running, Action finish = null)
         {
             int moved = 0;
             try
@@ -116,6 +127,7 @@ namespace ExtendedCrew.Update
                     moved++;
                     if (Feed.Hash(File.ReadAllBytes(f.target)) != intended) throw new IOException("readback");
                 }
+                finish?.Invoke();
             }
             catch (Exception original)
             {

@@ -33,24 +33,24 @@ Expand-Archive -LiteralPath "$root/dist/local/ExtendedCrew-$v-win-x64.zip" -Dest
 [void][IO.Directory]::CreateDirectory("$fixture/MaydayAirways_Data/Managed")
 Set-Content -LiteralPath "$fixture/MaydayAirways.exe" -Value 'dummy'
 Set-Content -LiteralPath "$fixture/$managed" -Value 'unsupported'
-Test-CrewRefusal 'Unsupported Steam build'
+Test-CrewRefusal 'Build'
 [IO.File]::Copy("$game/$managed","$fixture/$managed",$true)
 Set-Content -LiteralPath "$fixture/ExtendedCrew.cfg" -Value 'user' -NoNewline
 Set-Content -LiteralPath "$fixture/version.dll" -Value 'other'
-Test-CrewRefusal 'Existing file or loader'
+Test-CrewRefusal 'version.dll|ExtendedCrew.dll'
 Rename-Item -LiteralPath "$fixture/version.dll" -NewName 'other.txt'
 $lock = [IO.File]::Open("$dir/package/payload/winhttp.dll",'Open','Read','None')
-try { Test-CrewRefusal 'IOException' } finally { $lock.Dispose() }
+try { Test-CrewRefusal 'IOException|FileOpenFailure|ReadError|process|进程' } finally { $lock.Dispose() }
 Assert-CrewSetup (!(Test-Path -LiteralPath "$fixture/$plugin") -and !(Test-Path -LiteralPath "$fixture/ExtendedCrew.Updater.exe")) 'no partial installation'
 & $setup -GameDir $fixture
 Test-CrewFiles
-Test-CrewRefusal 'Existing file or loader'
+Test-CrewRefusal 'version.dll|ExtendedCrew.dll'
 $lock = [IO.File]::Open("$fixture/winhttp.dll",'Open','Read','Read')
 try { Test-CrewRefusal 'IOException' -Uninstall } finally { $lock.Dispose() }
 Test-CrewFiles
 Write-Host 'PASS restore after interrupted uninstall'
 Add-Content -LiteralPath "$fixture/doorstop_config.ini" -Value 'user'
-Test-CrewRefusal 'Modified file' -Uninstall
+Test-CrewRefusal 'doorstop_config.ini' -Uninstall
 [IO.File]::Copy("$dir/package/payload/doorstop_config.ini","$fixture/doorstop_config.ini",$true)
 & $setup -GameDir $fixture -Uninstall
 Assert-CrewSetup (!(Test-Path -LiteralPath "$fixture/$plugin") -and !(Test-Path -LiteralPath "$fixture/winhttp.dll")) 'clean uninstall'

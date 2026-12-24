@@ -34,6 +34,8 @@ class Tests
             new Release {tag_name = "v99.1.1",draft=true}, new Release {tag_name="v99.0/../other"},
             new Release {tag_name = "v" + current} };
         var json = new JavaScriptSerializer();
+        var retired = new Release { tag_name="v3.0.0", prerelease=true };
+        Expect(!Feed.Candidates(Encoding.UTF8.GetBytes(json.Serialize(new[]{retired})),true).Any(),"ignore retired misnumbered preview");
         var listing = Encoding.UTF8.GetBytes(json.Serialize(releases));
         Expect(Feed.Candidates(listing,false).Single().tag_name == stable.tag_name,"stable only, no downgrade or draft");
         Expect(Feed.Candidates(listing,true).First().tag_name == preview.tag_name,"preview selection");
@@ -118,6 +120,16 @@ class Tests
         int calls=0;
         Reject<IOException>(()=>Install.Apply(game,m,payload,()=>++calls==2),"game reopened between replacements");
         Expect(files.All(f=>old[f] == Feed.Hash(File.ReadAllBytes(Path.Combine(game,f)))),"restore after interrupted swap");
+        string removal=Path.Combine(game,"ExtendedCrew.Uninstall.exe");
+        File.WriteAllText(removal,"foreign");
+        Reject<NotSupportedException>(()=>Install.Apply(game,m,payload,()=>false),"modified uninstaller");
+        Expect(File.ReadAllText(removal)=="foreign","foreign file untouched");
+        File.Copy(Path.Combine(game,Install.Helper),removal,true);
+        calls=0;
+        Reject<IOException>(()=>Install.Apply(game,m,payload,()=>++calls==3),"reopened before uninstaller swap");
+        Expect(files.All(f=>old[f]==Feed.Hash(File.ReadAllBytes(Path.Combine(game,f)))) &&
+            old[Install.Helper]==Feed.Hash(File.ReadAllBytes(removal)),"all three binaries restored");
+        File.Delete(removal);
         Install.Apply(game,m,payload,()=>false);
         Reject<InvalidDataException>(()=>Install.Apply(game,m,payload,()=>false),"second application of same package");
         Expect(files.All(f=>payload[f].SequenceEqual(File.ReadAllBytes(Path.Combine(game,f)))),"applied next plugin and helper");

@@ -13,8 +13,11 @@ namespace ExtendedCrew.Update
     {
         private static string game, token, cache;
 
+        [STAThread]
         private static int Main(string[] args)
         {
+            var special = RemovalWindow.Dispatch(args);
+            if (special.HasValue) return special.Value;
             if (args.Length < 3 || !Guid.TryParseExact(args[1],"N",out _) ||
                 (args[2] != "preview" && args[2] != "stable")) return 2;
             bool install = args[0] == "install" || args[0] == "worker";
@@ -29,6 +32,8 @@ namespace ExtendedCrew.Update
                 game = (worker ? dir.Parent : dir).FullName;
                 if (!File.Exists(Path.Combine(game,"MaydayAirways.exe"))) return 2;
                 cache = Install.CreateCache(game);
+                if (Maintenance.Running("ExtendedCrew.Uninstall")) { State("busy"); return 1; }
+                // Registration, setup and removal share the normalized game directory lock.
                 if (args[0] == "install")
                 {
                     // Run outside the two files that will be replaced after game exit.
@@ -39,7 +44,7 @@ namespace ExtendedCrew.Update
                         { UseShellExecute = false, CreateNoWindow = true })) { }
                     return 0;
                 }
-                using (var mutex = new Mutex(false, @"Local\ExtendedCrew-" + Feed.Hash(Encoding.UTF8.GetBytes(game.ToUpperInvariant()))))
+                using (var mutex = new Mutex(false, @"Local\ExtendedCrew-" + Maintenance.Id(game)))
                 {
                     try { if (!mutex.WaitOne(0)) { State("busy"); return 1; } }
                     catch (AbandonedMutexException) { }

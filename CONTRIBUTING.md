@@ -18,6 +18,7 @@ $game = Read-Host 'Steam 游戏目录'
 ./tests/Test-Updater.ps1 -GameDir $game
 ./tests/Test-Setup.ps1 -GameDir $game
 ./tests/Test-Installer.ps1 -GameDir $game
+powershell.exe -NoProfile -File ./tests/Test-Removal.ps1 -GameDir $game
 ./tests/Test-Game.ps1 -GameDir $game
 ./Build-Site.ps1
 git diff --check
@@ -34,7 +35,6 @@ git diff --check
 3. 真人测试依次验证 4、5、8 人和第 9 人拒绝，至少包括一名原版客机。检查邀请、重连、返舱、座位、语音、安全绳、死亡、观战和整局结算。分别记录房主和客机的结果。
 4. `Test-Setup.ps1` 在临时目录中验证安装、重复安装冲突、游戏版本不匹配、文件占用、卸载回退和共享加载器保留。
 5. `Test-Installer.ps1` 直接加载 ZIP 中的图形安装器，验证多库查找、安装文件与脚本版逐字节一致、拒绝冲突、异常回退和保留设置。使用独立 PowerShell 进程运行每轮测试。
-
 6. 有 0.2.0 本地归档时，运行 `powershell.exe -NoProfile -File ./tests/Test-Migration.ps1 -GameDir $game`。脚本调用旧版助手的包检查和替换逻辑，跳过网络发现阶段。
 
 ## 下载网站
@@ -70,6 +70,6 @@ GitHub API 见 [发布列表](https://docs.github.com/en/rest/releases/releases)
 
 本地更新测试使用模拟的 GitHub 附件信息和下一个补丁版本的测试包，检查附件完整性、版本与通道筛选、目录穿越、替换中断与回退、配置和其他插件保留。测试目录位于 dist/test-随机编号。游戏程序集仅供本机测试，不能发布。正式发布前还要用两个真实发布版本验证线上下载、正常退出、重新启动和更新结果。
 
-本版本只支持自动替换 ExtendedCrew.dll 和 ExtendedCrew.Updater.exe。共享加载器文件必须与安装包一致，发生变化时应通过手动升级迁移。文件替换失败会尝试逆序恢复，断电或强制结束更新进程可能需要按 README 手动恢复。
+更新包保留六个 payload 文件以兼容 0.2.0。更新助手内嵌对应插件，用于卸载时逐字节核对。安装器将同一个助手另存为 ExtendedCrew.Uninstall.exe，已安装的卸载程序会与插件和更新助手一起更新。0.2.0 迁移后首次启动时自动补齐卸载程序和当前用户的 Windows 记录。Test-Removal.ps1 在隔离目录启动临时游戏进程，确认等待、取消和退出后卸载。共享加载器文件必须与安装包一致，发生变化时应通过手动升级迁移。文件替换失败会尝试逆序恢复，断电或强制结束更新进程可能需要按 README 手动恢复。
 
 `Test-Game.ps1` 还会在副本里用 `tests/OfflineFeed` 编译更新助手的测试版本，模拟 GitHub 返回的发布列表、附件、限流和重定向。脚本通过游戏界面回调确认更新，检查退出后的两个文件和重启时的版本号、面板状态。测试助手、模拟新版、探针、游戏副本和日志均不得发布。
