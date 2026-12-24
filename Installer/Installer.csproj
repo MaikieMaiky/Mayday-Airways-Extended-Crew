@@ -15,7 +15,7 @@
     <EmbeddedResource Include="../Release.props" LogicalName="Release.props" />
     <EmbeddedResource Include="../MorePlayer/bin/ExtendedCrew.dll" LogicalName="ExtendedCrew.dll" />
     <EmbeddedResource Include="../Updater/bin/ExtendedCrew.Updater.exe" LogicalName="ExtendedCrew.Updater.exe" />
-    <EmbeddedResource Include="../MaydayModLoader/bin/Release/net48/MaydayModLoader.dll" LogicalName="MaydayModLoader.dll" />
+    <EmbeddedResource Include="../MaydayModLoader/release-1.0.0/MaydayModLoader.dll" LogicalName="MaydayModLoader.dll" />
     <EmbeddedResource Include="../MaydayModLoader/doorstop_config.ini" LogicalName="doorstop_config.ini" />
     <EmbeddedResource Include="../dist/deps/doorstop/x64/winhttp.dll" LogicalName="winhttp.dll" />
     <EmbeddedResource Include="../dist/deps/doorstop/x64/.doorstop_version" LogicalName=".doorstop_version" />

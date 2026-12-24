@@ -3,6 +3,7 @@
 .vs/
 dist/
 *.dll
+!MaydayModLoader/release-1.0.0/MaydayModLoader.dll
 *.exe
 *.pdb
 *.zip

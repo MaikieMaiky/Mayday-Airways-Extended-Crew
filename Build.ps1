@@ -31,7 +31,13 @@ try {
     if (!(Get-Content MorePlayer/DoorstopEntrypoint.cs -Raw).Contains('Application.version != "' + $info.SupportedGameVersion + '"')) {
         throw 'Check the runtime version gate against Release.props.'
     }
-    foreach ($project in 'MorePlayer','MaydayModLoader','Updater') {
+    # Source Link changes per commit. The 0.2.0 updater compares shared files byte for byte.
+    $loader = 'MaydayModLoader/release-1.0.0/MaydayModLoader.dll'
+    if ((Get-FileHash -LiteralPath $loader).Hash -ne '449AFB5CB37DC9FDEE5CECAE1FB28B86425D2F52ECAD8786F680D548460134D8' -or
+        (Get-FileHash -LiteralPath 'MaydayModLoader/Entrypoint.cs').Hash -ne '662195AC792C306D621137F3142132EDD6EA543E1F1C308094BD6900CDBAD410') {
+        throw 'Shared loader or its source changed. Review loader migration before packaging.'
+    }
+    foreach ($project in 'MorePlayer','Updater') {
         dotnet build $project -c Release --nologo "-p:GameDir=$GameDir"
         if ($LASTEXITCODE) { throw "Failed to build $project" }
     }
@@ -57,7 +63,7 @@ try {
         'ExtendedCrew.Setup.exe' = 'Installer\bin\ExtendedCrew.Setup.exe'
         'payload/ExtendedCrew.Updater.exe' = 'Updater\bin\ExtendedCrew.Updater.exe'
         'payload/MaydayMods/ExtendedCrew.dll' = $dll
-        'payload/MaydayModLoader.dll' = 'MaydayModLoader\bin\Release\net48\MaydayModLoader.dll'
+        'payload/MaydayModLoader.dll' = $loader
         'payload/doorstop_config.ini' = 'MaydayModLoader\doorstop_config.ini'
         'payload/winhttp.dll' = "$deps\doorstop\x64\winhttp.dll"
         'payload/.doorstop_version' = "$deps\doorstop\x64\.doorstop_version"

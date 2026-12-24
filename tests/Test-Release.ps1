@@ -41,11 +41,11 @@ try {
             'ExtendedCrew.Setup.exe' { (Get-FileHash "$root/Installer/bin/ExtendedCrew.Setup.exe").Hash }
             'payload/ExtendedCrew.Updater.exe' { (Get-FileHash "$root/Updater/bin/ExtendedCrew.Updater.exe").Hash }
             'payload/MaydayMods/ExtendedCrew.dll' { (Get-FileHash "$root/MorePlayer/bin/ExtendedCrew.dll").Hash }
-            'payload/MaydayModLoader.dll' { (Get-FileHash "$root/MaydayModLoader/bin/Release/net48/MaydayModLoader.dll").Hash }
+            'payload/MaydayModLoader.dll' { '449AFB5CB37DC9FDEE5CECAE1FB28B86425D2F52ECAD8786F680D548460134D8' }
             'payload/winhttp.dll' { '8C6CDBC38836DEE87E3368F5DE1994D7C0CCEBF29E4CE7ABA3C0981F9375412C' }
             'UnityDoorstop-4.5.0-source.zip' { '7F0C963104AA08BF5FEFEF8FF85E7FECD8306838F5AF3101487D9DB4E9188D63' }
-            'payload/.doorstop_version' { (Get-FileHash "$root/dist/deps/doorstop/x64/.doorstop_version").Hash }
-            'payload/doorstop_config.ini' { (Get-FileHash "$root/MaydayModLoader/doorstop_config.ini").Hash }
+            'payload/.doorstop_version' { '75A2F501000D4FE28F74BC7EE66DAE5581959D28B6C44F0C1B0C05CD5BA261E6' }
+            'payload/doorstop_config.ini' { '3F9EB345CED3076DA5AEB45E651A192E97EADE2C677B3E3A36C8902085169FCC' }
             'LICENSE-UnityDoorstop.txt' { (Get-FileHash "$root/MaydayModLoader/LICENSE-UnityDoorstop.txt").Hash }
             default { (Get-FileHash (Join-Path $root $file.FullName)).Hash }
         }
