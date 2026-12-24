@@ -1,3 +1,4 @@
+// Modified for Extended Crew 0.1.0 (8-player fork of MorePlayer v1.0.10).
 using System;
 using System.Reflection;
 using Mayday;
@@ -35,6 +36,16 @@ namespace MorePlayer
         private float _nextPoll;
         private bool _loggedError;
         private bool _loggedCrewError;
+        private readonly CabinSpawns _spawns = new CabinSpawns();
+        private readonly CrewStrip _strip = new CrewStrip();
+        private readonly EndRoster _report = new EndRoster();
+        private bool _spawnFailed, _stripFailed, _reportFailed;
+
+        private static void Failed(ref bool disabled, string feature, Exception e)
+        {
+            disabled = true;
+            MaxLog.Warn(feature + " disabled for this launch: " + e);
+        }
 
         private void OnEnable()
         {
@@ -54,6 +65,11 @@ namespace MorePlayer
 
         private void Update()
         {
+            if (!_spawnFailed)
+            {
+                try { _spawns.Tick(); }
+                catch (Exception e) { Failed(ref _spawnFailed, "cabin spawn", e); }
+            }
             try { Tick(); }
             catch (Exception e)
             {
@@ -63,6 +79,16 @@ namespace MorePlayer
 
         private void LateUpdate()
         {
+            if (!_stripFailed)
+            {
+                try { _strip.Tick(); }
+                catch (Exception e) { Failed(ref _stripFailed, "tablet", e); _strip.Restore(); }
+            }
+            if (!_reportFailed)
+            {
+                try { _report.Tick(); }
+                catch (Exception e) { Failed(ref _reportFailed, "end card", e); }
+            }
             try
             {
                 UIRoot root = UIRoot.Instance;
@@ -163,7 +189,7 @@ namespace MorePlayer
 
             int i0 = ClampIndex(MaxPlayersCore.Limit - MaxPlayersCore.MinLimit);
             _sel = UIF.Selector(rowRt, SelName, opts, i0, OnChanged, 180f);
-            // Do not loop: stopping at the ends keeps the 64 -> 1 wrap from ever happening.
+            // Do not loop: stopping at the ends keeps the 8 -> 1 wrap from ever happening.
             if (_sel != null) _sel.wrap = false;
 
             MaxLog.Info($"pause ui built under '{colT.name}' h={h} sel={_sel != null}");

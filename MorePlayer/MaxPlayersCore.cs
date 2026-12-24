@@ -1,3 +1,4 @@
+// Modified for Extended Crew 0.1.0 (8-player fork of MorePlayer v1.0.10).
 using System;
 using System.Globalization;
 using System.IO;
@@ -25,8 +26,8 @@ namespace MorePlayer
     internal static class MaxPlayersCore
     {
         public const int MinLimit = 1;
-        public const int MaxLimit = 64;
-        public const int DefaultLimit = 4;
+        public const int MaxLimit = CrewRules.Cap;
+        public const int DefaultLimit = MaxLimit;
 
         private const string Key = "maxPlayers";
         private const string FizzyType = "Mirror.FizzySteam.FizzySteamworks";
@@ -37,7 +38,7 @@ namespace MorePlayer
         private const float LobbyMaxRetry = 30f;
 
         private static readonly string ConfigPath = Path.Combine(
-            AppDomain.CurrentDomain.BaseDirectory, "MorePlayer.cfg");
+            AppDomain.CurrentDomain.BaseDirectory, "ExtendedCrew.cfg");
 
         private static FieldInfo _serverMaxConnections;
         private static FieldInfo _fizzyServer;
@@ -51,7 +52,7 @@ namespace MorePlayer
         private static float _lobbyRetryDelay = LobbyInitialRetry;
         private static bool _lobbyConfirmed;
 
-        /// <summary>Room player cap. Default 4, adjustable 1..64, persisted to MorePlayer.cfg.</summary>
+        /// <summary>Room player cap. Default 8, adjustable 1..8, persisted to ExtendedCrew.cfg.</summary>
         public static int Limit { get; private set; } = DefaultLimit;
 
         public static void Load()
@@ -98,12 +99,7 @@ namespace MorePlayer
             Save();
         }
 
-        private static int Clamp(int v)
-        {
-            if (v < MinLimit) return MinLimit;
-            if (v > MaxLimit) return MaxLimit;
-            return v;
-        }
+        private static int Clamp(int v) => CrewRules.Clamp(v);
 
         private static void Save()
         {

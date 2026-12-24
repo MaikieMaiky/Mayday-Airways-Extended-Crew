@@ -2,13 +2,13 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>MorePlayer</AssemblyName>
+    <AssemblyName>ExtendedCrew</AssemblyName>
     <RootNamespace>MorePlayer</RootNamespace>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Version>1.0.10</Version>
-    <Product>MorePlayer</Product>
-    <Description>Raises the Mayday Airways (Steam full version) lobby player cap; adjustable 1-64 by the host from the in-game pause menu and persisted across restarts.</Description>
+    <Version>0.1.0</Version>
+    <Product>Extended Crew</Product>
+    <Description>Raises the Mayday Airways (Steam full version) lobby player cap; adjustable 1-8 by the host from the in-game pause menu and persisted across restarts.</Description>
     <GameDir Condition="'$(GameDir)' == ''">E:\Steam\steamapps\common\Mayday Airways</GameDir>
     <Managed>$(GameDir)\MaydayAirways_Data\Managed</Managed>
     <OutputPath>bin\</OutputPath>
@@ -23,6 +23,7 @@
     <Reference Include="com.rlabrecque.steamworks.net" HintPath="$(Managed)\com.rlabrecque.steamworks.net.dll" Private="false" />
     <Reference Include="UnityEngine" HintPath="$(Managed)\UnityEngine.dll" Private="false" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(Managed)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.PhysicsModule" HintPath="$(Managed)\UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="UnityEngine.UI" HintPath="$(Managed)\UnityEngine.UI.dll" Private="false" />
     <Reference Include="UnityEngine.UIModule" HintPath="$(Managed)\UnityEngine.UIModule.dll" Private="false" />
     <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(Managed)\UnityEngine.TextRenderingModule.dll" Private="false" />

@@ -1,3 +1,4 @@
+// Modified for Extended Crew 0.1.0 (8-player fork of MorePlayer v1.0.10).
 using System;
 using System.IO;
 using UnityEngine;
@@ -37,9 +38,21 @@ namespace MorePlayer
             SceneManager.sceneLoaded -= Attach;
             try
             {
+                if (Application.version != "1.0.4")
+                {
+                    MaxLog.Warn("Unsupported game version " + Application.version + ". Plugin inactive.");
+                    return;
+                }
+                string plugins = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "MaydayMods");
+                if (File.Exists(Path.Combine(plugins, "MorePlayer.dll")) ||
+                    File.Exists(Path.Combine(plugins, "MaydayUnlock.dll")))
+                {
+                    MaxLog.Warn("Conflicting player limit mod detected. Plugin inactive.");
+                    return;
+                }
                 MaxPlayersCore.Load();
 
-                var host = new GameObject("MorePlayer");
+                var host = new GameObject("ExtendedCrew");
                 UnityEngine.Object.DontDestroyOnLoad(host);
                 host.AddComponent<MaxPlayersBehaviour>();
 
@@ -55,7 +68,7 @@ namespace MorePlayer
     internal static class MaxLog
     {
         private static readonly string LogPath = Path.Combine(
-            AppDomain.CurrentDomain.BaseDirectory, "MorePlayer.log");
+            AppDomain.CurrentDomain.BaseDirectory, "ExtendedCrew.log");
 
         public static void Info(string text) => Write("INFO", text);
         public static void Warn(string text) => Write("WARN", text);

@@ -12,3 +12,20 @@ dist/
 .env
 .env.*
 steam_appid.txt
+# Local installations, reports, and developer-only state
+MaydayAirways_Data/
+MonoBleedingEdge/
+MaydayMods/
+BepInEx/
+MelonLoader/
+ExtendedCrew-disabled-*/
+*.dmp
+*.user
+*.suo
+*.pfx
+*.pem
+*.key
+*.snk
+*.local.json
+.idea/
+.vscode/
