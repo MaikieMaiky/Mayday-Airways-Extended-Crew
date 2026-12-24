@@ -6,3 +6,8 @@
 *.md text eol=lf
 *.json text eol=lf
 *.yml text eol=lf
+*.props text eol=lf
+*.txt text eol=lf
+LICENSE text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf

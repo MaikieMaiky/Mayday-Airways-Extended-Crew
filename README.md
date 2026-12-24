@@ -1,46 +1,98 @@
-# Extended Crew 0.1.0 · 8 人联机测试版
+# Extended Crew · Mayday Airways 8 人联机
 
-适用 Windows x64 Steam 正式版 Mayday Airways 1.0.4，Build 27206478。基于 MorePlayer 1.0.10。默认上限 8 人，包括房主，范围 1～8 人。保留原版难度、座位、道具数量和存档格式。
+把《Mayday Airways》的机组扩展到 **最多 8 人，含房主**。房主可以在暂停菜单里调整人数，游戏沿用原版任务、难度和存档格式。
 
-## 安装与卸载
+**0.1.0 预览版**　·　Windows x64　·　Steam 正式版 1.0.4　·　Build 27206478
 
-退出游戏。把发布包解压到独立目录，保留 payload 文件夹，在解压目录打开 PowerShell。可在 Steam 的「管理 → 浏览本地文件」里确认游戏路径。
+> 已在游戏副本中通过启动和模拟成员测试。真人 8 人联机、未安装 Mod 的好友加入、语音和整趟航班仍待实测。建议先在好友房试用。
+
+[更新记录](CHANGELOG.md) · [安装](#安装) · [常见问题](#常见问题) · [更新与卸载](#更新与卸载) · [项目来源](#项目来源)
+
+## 谁需要安装
+
+| 你的角色 | 如何使用 |
+| --- | --- |
+| 房主 | 安装一次，从 Steam 启动。建房后按 **Esc → 房间人数上限**，选择 1～8 人，默认 8 人。 |
+| 想直接加入的好友 | 使用和房主相同的游戏版本，先尝试通过 Steam 邀请加入。原版界面只展开 4 个平板头像，结算最多显示 6 人。 |
+| 想看完整名单的好友 | 安装与房主相同的包，可使用扩展的暂停名单、平板头像和结算卡。人数仍由房主控制。 |
+
+超过 4 人后，插件会在玩家加入或返回机舱时检查出生点。如果两人位置重叠，房主会尝试将其中一人移到附近有地面、无障碍的空位。找不到空位时保留原位。已就座、拴绳、死亡和观战的玩家会跳过这一步。
+
+## 安装
+
+1. 完全退出游戏。下载本项目 **Releases** 中的 `ExtendedCrew-0.1.0-win-x64.zip`，或使用房主提供的同名安装包。GitHub 的 **Source code** 压缩包仅用于开发。
+2. 将 ZIP 解压到游戏目录以外的独立文件夹。保留整个文件夹，卸载时还要用到它。
+3. 在 Steam 库里右键游戏，选择 **管理 → 浏览本地文件**。复制包含 `MaydayAirways.exe` 的文件夹路径。
+4. 在解压后的文件夹里打开 PowerShell，运行下面的命令。出现 `GameDir` 提示时，粘贴上一步的文件夹路径并回车。
 
 ```powershell
-.\Setup.ps1 -GameDir 'E:\Steam\steamapps\common\Mayday Airways'
+.\Setup.ps1
 ```
 
-安装脚本检查游戏程序集哈希和常见加载器冲突。已经安装 MorePlayer、Mayday Unlock、BepInEx 或 MelonLoader 时，请先确认原有安装方式，避免直接覆盖。只使用一个扩员插件。安装器拒绝覆盖现有文件。若 Windows 禁止运行脚本，可以在确认版本一致、无加载器且没有同名文件的干净目录中，把 payload 内的五个文件按原目录层级复制到游戏根目录。遇到替换提示请取消。
+5. 看到 `Extended Crew installed` 后，从 Steam 启动游戏。房主可以在好友房按 Esc 确认人数选择器已出现。英文界面显示 **Player Limit**。
 
-从 Steam 正常启动。房主建房后，按 Esc 找到「房间人数上限」或 Player Limit。调低上限会限制新连接，保留已经连接的玩家。游戏关闭时也能在游戏目录的 ExtendedCrew.cfg 中设置 maxPlayers=8。
+安装脚本会核对游戏版本，遇到已有的加载器、插件或同名文件时停止。**遇到冲突请勿直接覆盖文件。** 当前安装包面向未安装其他 Mod 的游戏目录，不适用于 Demo。
 
-卸载请退出游戏，用同一发布包运行以下命令。
+<details>
+<summary>PowerShell 无法运行脚本时，如何手动安装？</summary>
+
+先确认是上面列出的游戏版本，目录里没有 MorePlayer、Mayday Unlock、BepInEx、MelonLoader 或其他 Doorstop 加载器。将解压包中 `payload` 里面的内容按下面的层级复制过去。手动复制会跳过安装器检查，遇到任何覆盖提示请取消。
+
+```text
+Mayday Airways/
+├── MaydayAirways.exe              原有游戏程序
+├── MaydayMods/
+│   └── ExtendedCrew.dll
+├── MaydayModLoader.dll
+├── winhttp.dll
+├── .doorstop_version
+└── doorstop_config.ini
+```
+
+无需修改 `MaydayAirways_Data`，也无需额外安装 BepInEx。
+
+</details>
+
+## 常见问题
+
+| 现象 | 先检查这里 |
+| --- | --- |
+| Esc 菜单没有人数设置 | 确认自己是房主并已建房。检查游戏目录的 `ExtendedCrew.log` 是否有 `READY 0.1.0`，以及 `MaydayModLoader.log` 是否有加载错误。 |
+| 选择了 8 人，第 5 人仍然进不来 | 在房主的 `ExtendedCrew.log` 中查找 `Steam lobby seats confirmed: 8`。如果没有，记录前后的警告。该日志仅确认大厅容量，实际连接还要经过游戏服务端。 |
+| 把上限调低后，已有玩家仍在房间 | 已加入的人会留下。人数降到上限以下后才会开放新名额。 |
+| 结算名单仍然只有 6 人 | 确认本机也安装了插件。结算数据不完整或成员身份不匹配时，会保留原版显示。 |
+| Steam 更新后无法加载 | 核对游戏版本和 Build。请等待适配版本，避免用旧版文件覆盖新版游戏。 |
+
+反馈问题时请附上游戏 Build、Mod 版本、房主或客机、实际人数、复现步骤和相关日志片段。公开提交前请遮盖 Steam ID、房间口令、好友昵称和本机路径。
+
+## 更新与卸载
+
+**0.1.0 使用手动更新。** 退出游戏，在旧安装包解压目录中打开 PowerShell，运行下方命令并输入游戏目录。更新时，再按安装步骤使用新包。
 
 ```powershell
-.\Setup.ps1 -GameDir 'E:\Steam\steamapps\common\Mayday Airways' -Uninstall
+.\Setup.ps1 -Uninstall
 ```
 
-卸载会核对文件内容，将插件和无人共用的加载器移入游戏目录的 ExtendedCrew-disabled-随机编号 文件夹，保留日志和用户配置。如果还有其他 MaydayMods 插件，只移动 ExtendedCrew.dll。若文件缺失或被改动，请先查明原因。
+卸载会检查文件是否被改动，将匹配的文件移入游戏目录下的 `ExtendedCrew-disabled-…` 备份文件夹，保留配置和日志。如果还有其他插件使用共享加载器，只移走 `ExtendedCrew.dll`。
 
-## 联机和界面
+## 开发与计划
 
-- 房主安装后，插件同步 Mirror 管理器、服务端、FizzySteamworks 和 Steam 大厅容量。建议先建好友房测试，待日志出现 Steam lobby seats confirmed 再邀请第 5 人。
-- 同游戏版本的原版客户端是兼容目标。客户端安装同一包后获得扩展界面。无插件的客户端保留原版 Tab 折叠和结算最多 6 人的限制。
-- 超过 4 人时，房主对检测到出生重叠的玩家尝试使用原版传送。只检查新加入和机舱重置，避开已占位置、障碍和缺少地面的候选点，找不到合适位置则保留原位。可能有短暂重叠。已就座、拴绳、死亡和观战状态不参与纠正。
-- 使用游戏原生头像、语音状态和结算组件。若结算数据不完整，保留原版显示。没有改写网络消息或游戏资源文件。
-- 检查游戏根目录的 MaydayModLoader.log 和 ExtendedCrew.log。READY 0.1.0 表示加载完成。人数选择值仅为目标，实际 Steam 大厅容量需看确认日志。游戏更新后若版本不符插件会停用，建议卸载并等待适配。
+- **本版**　支持在房间内调节人数，扩展机组界面，保留原版通信协议。
+- **下一步**　优先验证真人混合联机，建设下载页和游戏内更新。更新计划包含版本兼容检查、用户确认、退出游戏后安装和失败回退。当前插件不会联网下载更新。
 
-## 验证范围
+本地构建需要 Windows、PowerShell 7、.NET SDK、.NET Framework 4.8 开发包和对应版本的 Steam 游戏。克隆仓库后在项目根目录运行以下命令，按提示输入游戏目录。
 
-已在独立副本启动正式版，使用模拟成员测试 Mirror 空位判定、平面碰撞场景选点、暂停菜单控件、8 → 5 → 4 人平板以及 8 人结算组件。没有用真实多人进行满员测试，也没有逐像素核验所有分辨率。
+```powershell
+.\Build.ps1
+.\tests\Test-Release.ps1 -Local
+```
 
-建议按顺序进行真人测试。
+构建产物位于 `dist/local/`。游戏程序集仅在本地编译时引用。仓库中的 `CONTRIBUTING.md` 记录了分支、打包和测试流程。测试插件 `SmokeProbe.dll` 仅用于独立游戏副本。
 
-1. 建立私密房间，先让 4 人加入，再测试第 5 和第 8 人，观察未装插件的客户端是否能加入，检查满员后第 9 人被拒。
-2. 分别检查出生、重连、复活、附近语音、驾驶座互斥、安全绳、维修、死亡和观战。
-3. 在 8 人房间调低上限，确认已有玩家不掉线。再恢复 8 人，测试有人离开后可补位。
-4. 完成航班和整局结算，核对姓名和死亡数。重开房间，核对人数设置持久化。
+## 项目来源
 
-## 源码构建
+这是独立社区项目，与游戏开发商及原 Mod 作者没有隶属关系。
 
-在源码根目录使用 PowerShell 7、.NET SDK 和 .NET Framework 4.8 开发包运行 `./Build.ps1`，可传 `-GameDir`。构建脚本从上游获取固定版本的 Doorstop 并校验 SHA256，输出到 dist。打包仅包含加载器、插件、安装脚本、说明、许可证及 Doorstop 源码，不含游戏文件。tests 中的 SmokeProbe 仅供独立副本测试，禁止放进正常游玩的游戏目录。详见 NOTICE.md。
+- 基于 [benzikod / MorePlayer 1.0.10](https://github.com/benzikod/Mayday-Airway-MorePlayerMod/tree/33d6667c99db19d5b87a6ca7a4a2ac95512d2f2d) 二次开发，沿用 [Apache License 2.0](LICENSE)。改动说明见 [NOTICE](NOTICE.md)。
+- 加载器使用 [Unity Doorstop 4.5.0](https://github.com/NeighTools/UnityDoorstop/releases/tag/v4.5.0)。发布包附带其独立许可证和对应源码。
+- 玩家需自行拥有 [Steam 正式版游戏](https://store.steampowered.com/app/5460910/Mayday_Airways/)。发布包不包含游戏程序、游戏程序集或美术资源。
