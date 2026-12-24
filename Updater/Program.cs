@@ -66,15 +66,20 @@ namespace ExtendedCrew.Update
             var zip = Feed.Read(Feed.AssetUrl(m.tag, m.asset.name), Feed.Limit);
             var payload = Install.Inspect(zip,m.asset);
             Install.CheckShared(game,payload);
-            State("waiting",m);
-            var timer = Stopwatch.StartNew();
-            while (Running())
+            string lease = Path.Combine(cache, "worker.lock");
+            if (File.Exists(lease)) Install.NoLinks(lease);
+            using (File.Open(lease, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
             {
-                if (timer.Elapsed.TotalHours > 12) { State("expired"); return 1; }
-                Thread.Sleep(1500);
+                State("waiting",m);
+                var timer = Stopwatch.StartNew();
+                while (Running())
+                {
+                    if (timer.Elapsed.TotalHours > 12) { State("expired"); return 1; }
+                    Thread.Sleep(1500);
+                }
+                Install.Apply(game,m,payload,Running);
+                State("installed",m);
             }
-            Install.Apply(game,m,payload,Running);
-            State("installed",m);
             return 0;
         }
 

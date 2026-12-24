@@ -96,6 +96,7 @@ namespace MorePlayer
 
             Limit = v;
             MaxLog.Info($"[MaxPlayers] limit -> {v}");
+            if (NetworkServer.active) Apply();
             Save();
         }
 

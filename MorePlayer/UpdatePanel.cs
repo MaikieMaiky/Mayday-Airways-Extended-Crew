@@ -27,6 +27,32 @@ namespace MorePlayer
         private UIText _headline, _body;
         private bool Busy => _state == "checking" || _state == "downloading" || _state == "waiting";
 
+        private static string[] ReadStatus()
+        {
+            // The worker replaces this file atomically, including during a rapid restart.
+            using (var stream = new FileStream(Status, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var reader = new StreamReader(stream, System.Text.Encoding.UTF8))
+            {
+                var lines = new string[5];
+                for (int i = 0; i < lines.Length; i++)
+                    if ((lines[i] = reader.ReadLine()) == null) return Array.Empty<string>();
+                return reader.ReadLine() == null ? lines : Array.Empty<string>();
+            }
+        }
+
+        private static bool WorkerRunning()
+        {
+            // The game's stripped Mono build lacks Process.GetProcessesByName.
+            // An exclusive handle is released by Windows even if the worker crashes.
+            var path = Path.Combine(Root, "ExtendedCrew-Update", "worker.lock");
+            if (!File.Exists(path)) return false;
+            try
+            {
+                using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) return false;
+            }
+            catch (IOException) { return true; }
+        }
+
         private void Start()
         {
             try
@@ -41,12 +67,27 @@ namespace MorePlayer
                 }
                 if (File.Exists(Status))
                 {
-                    var lines = File.ReadAllLines(Status);
+                    var lines = ReadStatus();
+                    if (lines.Length == 5 && lines[1] == "waiting")
+                    {
+                        _token = lines[0];
+                        _version = lines[2];
+                        _deadline = Time.unscaledTime + 43210;
+                        if (WorkerRunning()) SetState("waiting");
+                        else
+                        {
+                            SetState("expired");
+                            File.Delete(Status);
+                        }
+                        return;
+                    }
                     if (lines.Length == 5 && (lines[1] == "recovery" || lines[1] == "failed" ||
+                        lines[1] == "manual" || lines[1] == "invalid" || lines[1] == "changed" ||
                         lines[1] == "expired" || lines[1] == "installed"))
                     {
                         _state = lines[1];
                         _version = lines[2];
+                        if (_state == "installed" && Version != _version) _state = "failed";
                         if (_state != "recovery") File.Delete(Status);
                         return;
                     }
@@ -105,10 +146,9 @@ namespace MorePlayer
             {
                 if (Busy)
                 {
-                    if (Time.unscaledTime > _deadline) SetState(_state == "waiting" ? "expired" : "offline");
-                    else if (File.Exists(Status))
+                    if (File.Exists(Status))
                     {
-                        string[] lines = File.ReadAllLines(Status);
+                        string[] lines = ReadStatus();
                         if (lines.Length == 5 && lines[0] == _token && lines[1] != _state)
                         {
                             _version = lines[2];
@@ -118,6 +158,8 @@ namespace MorePlayer
                             SetState(lines[1]);
                         }
                     }
+                    if (_state == "waiting" && !WorkerRunning()) SetState("expired");
+                    else if (Busy && Time.unscaledTime > _deadline) SetState(_state == "waiting" ? "expired" : "offline");
                 }
                 if (_open != null && Zh != _lastZh) Refresh();
             }

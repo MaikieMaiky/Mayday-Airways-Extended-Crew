@@ -16,7 +16,8 @@ $game = Read-Host 'Steam 游戏目录'
 .\Build.ps1 -GameDir $game
 .\tests\Test-Release.ps1 -Local
 ./tests/Test-Updater.ps1 -GameDir $game
-dotnet build tests -c Release "-p:GameDir=$game"
+./tests/Test-Setup.ps1 -GameDir $game
+./tests/Test-Game.ps1 -GameDir $game
 git diff --check
 ```
 
@@ -25,9 +26,9 @@ git diff --check
 ### 测试层次
 
 1. 包检查核对所有文件、版本和校验值，禁止把游戏 DLL、测试探针、存档、凭据或本机配置放进发布包。
-2. 只在隔离副本中用 `SmokeProbe`。它需要游戏目录的 `ExtendedCrew.test-only` 标记，使用空的离线菜单模拟成员，结束时退出游戏。不要在正常联机目录或测试用户的安装包中加入这个插件。不要开 batchmode，游戏在该模式下不会创建菜单 UI。副本仍可能共享 Windows 用户设置。
+2. 关闭游戏，保持 Steam 可用。执行 `Test-Game.ps1` 会在 `dist/game-随机编号` 创建独立副本，启动三次游戏并自动退出。探针仅在有 `ExtendedCrew.test-only` 标记的副本中运行。单人房主模式关闭网络监听，通过 Mirror 在进程内加入 7 条模拟连接，验证生成、补位、状态保护、物品和座位互斥、结算序列化。模拟连接只接收服务器发送的数据，不运行远端客户端。Steam 传输测试只核对两种服务器实现的容量字段。测试将单人存档重定向到副本，关闭成就和提示记录写入，并对比每次启动前后的本机 Full 目录文件摘要。
 3. 真人测试依次验证 4、5、8 人和第 9 人拒绝，至少包括一名原版客机。检查邀请、重连、返舱、座位、语音、安全绳、死亡、观战和整局结算。分别记录房主和客机的结果。
-4. 用干净的测试目录验证安装、重复安装冲突、卸载和共享加载器保留。
+4. `Test-Setup.ps1` 在临时目录中验证安装、重复安装冲突、游戏版本不匹配、文件占用、卸载回退和共享加载器保留。
 
 ## 发布检查
 
@@ -57,3 +58,5 @@ GitHub API 见 [发布列表](https://docs.github.com/en/rest/releases/releases)
 本地更新测试使用模拟的 GitHub 附件信息和下一个补丁版本的测试包，检查附件完整性、版本与通道筛选、目录穿越、替换中断与回退、配置和其他插件保留。测试目录位于 dist/test-随机编号。游戏程序集仅供本机测试，不能发布。正式发布前还要用两个真实发布版本验证线上下载、正常退出、重新启动和更新结果。
 
 本版本只支持自动替换 ExtendedCrew.dll 和 ExtendedCrew.Updater.exe。共享加载器文件必须与安装包一致，发生变化时应通过手动升级迁移。文件替换失败会尝试逆序恢复，断电或强制结束更新进程可能需要按 README 手动恢复。
+
+`Test-Game.ps1` 还会在副本里用 `tests/OfflineFeed` 编译更新助手的测试版本，模拟 GitHub 返回的发布列表、附件、限流和重定向。脚本通过游戏界面回调确认更新，检查退出后的两个文件和重启时的版本号、面板状态。测试助手、模拟新版、探针、游戏副本和日志均不得发布。

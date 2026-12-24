@@ -1,4 +1,4 @@
-// Disposable, isolated menu test only. Never ship this DLL with the mod.
+// Disposable test copy only. Never ship this DLL with the mod.
 using System;
 using System.IO;
 using System.Collections;
@@ -21,9 +21,16 @@ namespace Doorstop
         private static void Init(Scene scene, LoadSceneMode mode)
         {
             SceneManager.sceneLoaded -= Init;
+            // Unity shares persistentDataPath across copies. Keep tutorial events in memory.
+            var hints = typeof(UIRoot).Assembly.GetType("Mayday.UI.HintStore", true);
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+            hints.GetField("devProfile", flags).SetValue(null, "ExtendedCrewSmoke");
+            if ((bool)hints.GetProperty("Persist", flags).GetValue(null))
+                throw new InvalidOperationException("Hint isolation unavailable");
             var host = new GameObject("CrewSmoke");
             UnityEngine.Object.DontDestroyOnLoad(host);
-            host.AddComponent<CrewSmoke>();
+            if (File.Exists("ExtendedCrew.cabin-test")) host.AddComponent<CabinProbe>();
+            else host.AddComponent<CrewSmoke>();
         }
     }
 
@@ -37,6 +44,7 @@ namespace Doorstop
         private object header;
         private TabPanelCrewStrip strip;
         private EndInfo end;
+        private PlayerNet[] full;
         private void Update()
         {
             if (Time.unscaledTime < next) return;
@@ -87,6 +95,40 @@ namespace Doorstop
             }
         }
 
+        private static void TestFizzy()
+        {
+            var assembly = Assembly.Load("FizzySteamworks");
+            var type = assembly.GetType("Mirror.FizzySteam.FizzySteamworks", true);
+            var server = type.GetField("server", Flags);
+            var previous = Transport.active;
+            if (server.GetValue(null) != null) throw new Exception("Expected offline transport");
+            var go = new GameObject("InactiveTestTransport");
+            go.SetActive(false);
+            try
+            {
+                Transport.active = (Transport)go.AddComponent(type);
+                var apply = PluginType("MaxPlayersCore").GetMethod("ApplyFizzyServer", Flags);
+                foreach (var name in new[] { "LegacyServer", "NextServer" })
+                {
+                    // Field binding only. Do not create a Steam listen socket or register callbacks.
+                    var t = assembly.GetType("Mirror.FizzySteam." + name, true);
+                    var instance = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(t);
+                    server.SetValue(null, instance);
+                    var limit = t.GetField("maxConnections", Flags);
+                    limit.SetValue(instance, 4);
+                    apply.Invoke(null, null);
+                    if ((int)limit.GetValue(instance) != 8) throw new Exception(name);
+                }
+                Log("PASS FizzySteamworks LegacyServer and NextServer limit fields");
+            }
+            finally
+            {
+                server.SetValue(null, null);
+                Transport.active = previous;
+                UnityEngine.Object.Destroy(go);
+            }
+        }
+
         private static void TestCabin()
         {
             var floor = new GameObject("TestFloor");
@@ -134,6 +176,7 @@ namespace Doorstop
                 }
                 Log("menu " + Application.version);
                 TestCapacity();
+                TestFizzy();
                 end = new EndInfo { crewIds = new uint[8], crewNames = new string[8], crewDeaths = new byte[8] };
                 for (int i = 0; i < 8; i++)
                 {
@@ -154,6 +197,7 @@ namespace Doorstop
                     end.crewDeaths[i] = (byte)i;
                 }
                 TestCabin();
+                full = PlayerNet.All.ToArray();
                 var pause = UIRoot.Instance.Pause;
                 pause.Open();
                 var driver = UnityEngine.Object.FindFirstObjectByType<MorePlayer.MaxPlayersBehaviour>();
@@ -181,6 +225,11 @@ namespace Doorstop
                 button.onClick();
                 if (!((GameObject)Read(updates,"_panel")).activeInHierarchy) throw new Exception("Update panel");
                 Log("Update panel opened through native pause button, status " + Read(updates, "_state"));
+                if (File.Exists("ExtendedCrew.update-test"))
+                {
+                    if ((string)Read(updates, "_state") != "invalid") throw new Exception("lost validation failure");
+                    ((UIButton)Read(updates, "_action")).onClick();
+                }
                 ((UIButton)Read(updates, "_close")).onClick();
                 UIRoot.Instance.Pause.Close();
             }
@@ -206,7 +255,8 @@ namespace Doorstop
                 if (step == 2) PlayerNet.All.RemoveAt(4);
                 if (step == 3)
                 {
-                    CrashSeq.End = end;
+                    PlayerNet.All.AddRange(new[] {full[7],full[4],full[5],full[6]});
+                    CrashSeq.End = default;
                     var card = RunEndCard.Instance;
                     var method = typeof(RunEndCard).GetMethod("Present", Flags);
                     var role = Activator.CreateInstance(method.GetParameters()[3].ParameterType);
@@ -215,9 +265,46 @@ namespace Doorstop
             }
             if (step == 4)
             {
+                var driver = UnityEngine.Object.FindFirstObjectByType<MorePlayer.MaxPlayersBehaviour>();
+                var adapter = Read(driver, "_strip");
+                var members = (Array)Read(Read(adapter, "_extra"), "members");
+                if ((int)Read(adapter, "_shown") != 8 || (PlayerNet)Read(members.GetValue(0), "player") != full[7])
+                    throw new Exception("tablet regrowth");
+                Log("PASS tablet regrowth with reordered members");
+                if (((IList)Read(RunEndCard.Instance, "chips")).Count != 6)
+                    throw new Exception("invalid report should retain native roster");
+                CrashSeq.End = end;
+            }
+            if (step == 5 || step == 6)
+            {
                 var chips = (IList)Read(RunEndCard.Instance, "chips");
                 Log("end chips " + chips.Count);
-                if (chips.Count != 8 || (uint)Read(chips[7],"id") != 8) throw new Exception("end roster");
+                if (step == 5)
+                {
+                    if (chips.Count != 8) throw new Exception("initial end roster");
+                    typeof(RunEndCard).GetMethod("BuildChips", Flags).Invoke(RunEndCard.Instance, null);
+                    step++;
+                    return;
+                }
+                if (chips.Count != 8 || (uint)Read(chips[7],"id") != 8) throw new Exception("rebuilt end roster");
+                Log("PASS delayed report and redraw");
+            }
+            if (step >= 7)
+            {
+                if (File.Exists("ExtendedCrew.update-test"))
+                {
+                    var ui = UnityEngine.Object.FindFirstObjectByType<MorePlayer.UpdatePanel>();
+                    string status = (string)Read(ui, "_state");
+                    if ((status == "checking" || status == "downloading") && Time.unscaledTime < 30) return;
+                    if (step == 7 && status == "available")
+                    {
+                        ((UIButton)Read(ui, "_action")).onClick();
+                        step++;
+                        return;
+                    }
+                    if (step != 8 || status != "waiting") throw new Exception("update state " + status);
+                    Log("PASS confirmed download and waiting for exit");
+                }
                 Log("PASS");
                 Finish();
             }

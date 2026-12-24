@@ -10,6 +10,9 @@ namespace MorePlayer
     {
         private readonly PlayerNet[] _players = new PlayerNet[CrewRules.Cap];
         private readonly int[] _serial = new int[CrewRules.Cap];
+        private readonly float[] _until = new float[CrewRules.Cap];
+        private readonly Vector3[] _origin = new Vector3[CrewRules.Cap];
+        private readonly int[] _pending = new int[CrewRules.Cap];
         private int _count;
 
         public void Tick()
@@ -26,25 +29,53 @@ namespace MorePlayer
                 if (_players[i] != null && all.Contains(_players[i])) continue;
                 _players[i] = _players[--_count];
                 _serial[i] = _serial[_count];
+                _until[i] = _until[_count];
+                _origin[i] = _origin[_count];
                 _players[_count] = null;
             }
 
+            float now = Time.unscaledTime;
+            // First collect the entire reset. Earlier members have priority only if
+            // BOTH players are spawning, never over somebody already standing there.
             for (int i = 0; i < all.Count; i++)
             {
+                _pending[i] = -1;
                 var p = all[i];
                 if (p == null) continue;
                 int slot = 0;
                 while (slot < _count && _players[slot] != p) slot++;
-                if (slot == _count) _players[_count++] = p;
-                else if (_serial[slot] == p.ServerTeleports) continue;
-                _serial[slot] = p.ServerTeleports;
-
-                if (all.Count <= 4 || p.IsDead || p.IsSpectator || p.IsSeated ||
-                    p.Tethered || p.IsHauled || p.connectionToClient == null) continue;
                 Vector3 pos = p.transform.position;
-                if (!AtSpawn(pos) || !Occupied(p, pos, i)) continue;
-                if (TryPlace(p, i)) _serial[slot] = p.ServerTeleports;
-                else MaxLog.Warn("No clear aisle position available. Keeping original spawn.");
+                if (slot == _count || _serial[slot] != p.ServerTeleports)
+                {
+                    if (slot == _count) _players[_count++] = p;
+                    _serial[slot] = p.ServerTeleports;
+                    _origin[slot] = pos;
+                    _until[slot] = all.Count > 4 && AtSpawn(pos) ? now + 1.25f : 0;
+                }
+                if (_until[slot] == 0) continue;
+                Vector3 drift = pos - _origin[slot];
+                if (all.Count <= 4 || p.IsDead || p.IsSpectator || p.IsSeated || p.Tethered ||
+                    p.IsHauled || drift.x * drift.x + drift.z * drift.z > .01f || !AtSpawn(pos))
+                    _until[slot] = 0;
+                else if (now > _until[slot])
+                {
+                    _until[slot] = 0;
+                    MaxLog.Warn("No clear aisle position available. Keeping original spawn.");
+                }
+                else _pending[i] = slot;
+            }
+
+            for (int i = 0; i < all.Count; i++)
+            {
+                int slot = _pending[i];
+                if (slot < 0) continue;
+                var p = all[i];
+                if (Occupied(p, p.transform.position, i, _pending))
+                {
+                    if (p.connectionToClient == null || !TryPlace(p, i)) continue;
+                    _serial[slot] = p.ServerTeleports;
+                }
+                _until[slot] = 0;
             }
         }
 
@@ -55,11 +86,12 @@ namespace MorePlayer
             return false;
         }
 
-        private static bool Occupied(PlayerNet self, Vector3 pos, int before)
+        private static bool Occupied(PlayerNet self, Vector3 pos, int index, int[] pending = null)
         {
             var all = PlayerNet.All;
-            for (int j = 0; j < before; j++)
+            for (int j = 0; j < all.Count; j++)
             {
+                if (pending != null && j > index && pending[j] >= 0) continue;
                 var other = all[j];
                 if (other == null || other == self || other.IsDead || other.IsSpectator) continue;
                 Vector3 delta = other.transform.position - pos;

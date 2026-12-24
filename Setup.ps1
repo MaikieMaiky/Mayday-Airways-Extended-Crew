@@ -21,22 +21,41 @@ function Get-CrewHash([string]$path) {
 foreach ($file in $files) {
     if (!(Test-Path -LiteralPath (Join-Path $payload $file) -PathType Leaf)) { throw "Incomplete package: $file" }
 }
+function Move-CrewFiles([string]$folder, [bool]$installing) {
+    $moved = [System.Collections.Generic.List[object]]::new()
+    try {
+        foreach ($file in $files) {
+            $target = Join-Path $game $file
+            $staged = Join-Path $folder ([IO.Path]::GetFileName($file))
+            if ($installing) { $from = $staged; $to = $target }
+            else { $from = $target; $to = $staged }
+            [IO.File]::Move($from, $to)
+            $moved.Add(@{From=$from; To=$to})
+        }
+    } catch {
+        $failure = $_
+        for ($i = $moved.Count - 1; $i -ge 0; $i--) {
+            $entry = $moved[$i]
+            try { [IO.File]::Move($entry.To, $entry.From) }
+            catch { Write-Warning "Could not restore $($entry.From). Check $folder and the game folder." }
+        }
+        throw $failure
+    }
+}
 if ($Uninstall) {
     if (!(Test-Path -LiteralPath (Join-Path $game $plugin))) { throw 'ExtendedCrew.dll not installed.' }
     $other = @(Get-ChildItem -LiteralPath $mods -File -Filter '*.dll' -Force | Where-Object Name -ne 'ExtendedCrew.dll')
     if ($other.Count -gt 0) { $files = @($plugin,'ExtendedCrew.Updater.exe'); Write-Host 'Other plugins found. Keeping shared loader.' }
     foreach ($file in $files) {
         $target = Join-Path $game $file
-        if ((Get-CrewHash $target) -ne (Get-CrewHash (Join-Path $payload $file))) {
+        if (((Get-Item -LiteralPath $target -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            (Get-CrewHash $target) -ne (Get-CrewHash (Join-Path $payload $file))) {
             throw "Modified file detected. Uninstall cancelled: $file"
         }
     }
     $backup = Join-Path $game ('ExtendedCrew-disabled-' + [guid]::NewGuid().ToString('N'))
     [void][IO.Directory]::CreateDirectory($backup)
-    foreach ($file in $files) {
-        $target = Join-Path $game $file
-        Move-Item -LiteralPath $target -Destination $backup
-    }
+    Move-CrewFiles $backup $false
     Write-Host "Removed from loading paths. Backup: $backup"
     return
 }
@@ -51,11 +70,15 @@ foreach ($file in ($files + @('BepInEx','MelonLoader','version.dll','winmm.dll',
 if ((Test-Path -LiteralPath $mods) -and (Get-ChildItem -LiteralPath $mods -File -Filter '*.dll' -Force)) {
     throw 'Existing plugins found. Nothing installed.'
 }
-if (!(Test-Path -LiteralPath $mods)) { [void][IO.Directory]::CreateDirectory($mods) }
+$stage = Join-Path $game ('ExtendedCrew-install-' + [guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($stage)
 foreach ($file in $files) {
-    $target = Join-Path $game $file
+    $target = Join-Path $stage ([IO.Path]::GetFileName($file))
     $source = Join-Path $payload $file
     [IO.File]::Copy($source,$target,$false)
     if ((Get-CrewHash $target) -ne (Get-CrewHash $source)) { throw "Copy failed: $file" }
 }
+if (!(Test-Path -LiteralPath $mods)) { [void][IO.Directory]::CreateDirectory($mods) }
+Move-CrewFiles $stage $true
+[IO.Directory]::Delete($stage, $false)
 Write-Host 'Extended Crew installed. Start Mayday Airways through Steam.'

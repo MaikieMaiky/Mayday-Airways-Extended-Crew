@@ -74,6 +74,12 @@ class Tests
         Reject<InvalidDataException>(()=>Feed.Verify(data,candidate),"missing GitHub digest");
         candidate.assets[1].digest = "sha256:"+new string('0',64);
         Reject<InvalidDataException>(()=>Feed.Verify(data,candidate),"mismatched ZIP digest");
+        candidate.assets[1].digest = stable.assets[1].digest;
+        candidate.assets[1].state = "pending";
+        Reject<InvalidDataException>(()=>Feed.Verify(data,candidate),"upload incomplete");
+        candidate.assets[1].state = "uploaded";
+        candidate.assets[0].size++;
+        Reject<InvalidDataException>(()=>Feed.Verify(data,candidate),"manifest size mismatch");
         candidate.assets = stable.assets.Concat(stable.assets).ToArray();
         Reject<InvalidDataException>(()=>Feed.Verify(data,candidate),"ambiguous assets");
         data[0]^=1;
@@ -89,10 +95,27 @@ class Tests
         var wrong = new Dictionary<string,byte[]>(payload);
         wrong["winhttp.dll"] = new byte[]{1};
         Reject<NotSupportedException>(()=>Install.CheckShared(game,wrong),"different loader");
+        foreach (string other in new[]{"MorePlayer.dll","MaydayUnlock.dll"})
+        {
+            var conflict = Path.Combine(game,"MaydayMods",other);
+            using (File.Open(conflict,FileMode.CreateNew)) { }
+            try { Reject<NotSupportedException>(()=>Install.CheckShared(game,payload),other); }
+            finally { File.Delete(conflict); }
+        }
+        wrong = new Dictionary<string,byte[]>(payload);
+        wrong[Install.Plugin] = payload[Install.Helper];
+        Reject<InvalidDataException>(()=>Install.Apply(game,m,wrong,()=>false),"wrong plugin assembly");
+        var assembly = Path.Combine(game, "MaydayAirways_Data/Managed/Assembly-CSharp.dll");
+        var original = File.ReadAllBytes(assembly);
+        File.AppendAllText(assembly,"simulated Steam update");
+        try { Reject<NotSupportedException>(()=>Install.Apply(game,m,payload,()=>false),"game changed after download"); }
+        finally { File.WriteAllBytes(assembly,original); }
+        Expect(files.All(f=>old[f] == Feed.Hash(File.ReadAllBytes(Path.Combine(game,f)))),"no writes on validation failure");
         int calls=0;
         Reject<IOException>(()=>Install.Apply(game,m,payload,()=>++calls==2),"game reopened between replacements");
         Expect(files.All(f=>old[f] == Feed.Hash(File.ReadAllBytes(Path.Combine(game,f)))),"restore after interrupted swap");
         Install.Apply(game,m,payload,()=>false);
+        Reject<InvalidDataException>(()=>Install.Apply(game,m,payload,()=>false),"second application of same package");
         Expect(files.All(f=>payload[f].SequenceEqual(File.ReadAllBytes(Path.Combine(game,f)))),"applied next plugin and helper");
         Expect(File.ReadAllText(Path.Combine(game,"ExtendedCrew.cfg"))=="user" &&
             File.ReadAllText(Path.Combine(game,"MaydayMods/Other.dll"))=="other","retained config and other mod");
