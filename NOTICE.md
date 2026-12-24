@@ -1,4 +1,4 @@
-# Extended Crew 0.1.0
+# Extended Crew
 
 Derived from [MorePlayer 1.0.10 by benzikod](https://github.com/benzikod/Mayday-Airway-MorePlayerMod/tree/33d6667c99db19d5b87a6ca7a4a2ac95512d2f2d) under the Apache License 2.0. See LICENSE. Includes the original shared MaydayModLoader and pause list components.
 

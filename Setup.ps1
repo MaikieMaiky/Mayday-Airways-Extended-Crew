@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$GameDir = 'E:\Steam\steamapps\common\Mayday Airways',
+    [Parameter(Mandatory)][string]$GameDir,
     [switch]$Uninstall
 )
 $ErrorActionPreference = 'Stop'
@@ -40,8 +40,9 @@ if ($Uninstall) {
     return
 }
 $managed = Join-Path $game 'MaydayAirways_Data\Managed\Assembly-CSharp.dll'
-if ((Get-CrewHash $managed) -ne '232B24F48F206809312A8016235B925A21148C0873FCC4097AA1AF839FAFB736') {
-    throw 'Unsupported Steam build. Expected Mayday Airways 1.0.4 build 27206478. Nothing installed.'
+$release = ([xml](Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Release.props') -Raw -Encoding UTF8)).Project.PropertyGroup
+if ((Get-CrewHash $managed) -ne $release.GameAssemblySha256) {
+    throw "Unsupported Steam build. Expected Mayday Airways $($release.SupportedGameVersion) build $($release.SteamBuild). Nothing installed."
 }
 foreach ($file in ($files + @('BepInEx','MelonLoader','version.dll','winmm.dll','dinput8.dll','dxgi.dll'))) {
     if (Test-Path -LiteralPath (Join-Path $game $file)) { throw "Existing file or loader detected: $file. Nothing installed." }

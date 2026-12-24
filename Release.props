@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <ReleaseChannel>preview</ReleaseChannel>
+    <SupportedGameVersion>1.0.4</SupportedGameVersion>
+    <SteamBuild>27206478</SteamBuild>
+    <GameAssemblySha256>232B24F48F206809312A8016235B925A21148C0873FCC4097AA1AF839FAFB736</GameAssemblySha256>
+  </PropertyGroup>
+</Project>
