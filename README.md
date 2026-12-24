@@ -78,7 +78,7 @@ Mayday Airways/
 
 检查通过 GitHub 公开接口完成，无需提供个人令牌。更新助手只请求版本和发布文件，不上传 Steam 身份、日志或存档。网络不可用或限流时可以继续玩。若要首次启动前禁用检查，在游戏根目录新建 `ExtendedCrew.update.cfg`，写入一行 `autoCheck=false`。第二行可选 `channel=preview`。
 
-更新器会校验签名、包大小和 SHA-256，自动更新只替换插件及更新助手。游戏程序集或共享加载器不匹配时请手动安装兼容包。发生异常时先看游戏根目录的 `ExtendedCrew.log`。若提示手动恢复，请完全退出游戏，在 `ExtendedCrew-Update` 最近一次备份中将 `ExtendedCrew.dll.previous` 恢复到 `MaydayMods/ExtendedCrew.dll`，将 `ExtendedCrew.Updater.exe.previous` 恢复到根目录的 `ExtendedCrew.Updater.exe`。仅恢复实际存在的备份，先保留当前文件。恢复完成后移走该目录下的 `status.txt`。
+更新器根据本项目 GitHub 发布页提供的文件大小和 SHA-256 校验清单与安装包。自动更新只替换插件及更新助手。游戏程序集或共享加载器不匹配时请手动安装兼容包。发生异常时先看游戏根目录的 `ExtendedCrew.log`。若提示手动恢复，请完全退出游戏，在 `ExtendedCrew-Update` 最近一次备份中将 `ExtendedCrew.dll.previous` 恢复到 `MaydayMods/ExtendedCrew.dll`，将 `ExtendedCrew.Updater.exe.previous` 恢复到根目录的 `ExtendedCrew.Updater.exe`。仅恢复实际存在的备份，先保留当前文件。恢复完成后移走该目录下的 `status.txt`。
 
 **卸载**时请使用与当前已安装版本匹配的 ZIP。退出游戏并等待更新助手关闭，在安装包解压目录运行以下命令。
 
@@ -91,7 +91,7 @@ Mayday Airways/
 ## 开发与计划
 
 - **本版**　支持在房间内调节人数，扩展机组界面，保留原版通信协议。
-- **下一步**　验证真人混合联机与真实签名版本之间的更新流程，并建设下载页。
+- **下一步**　验证真人混合联机与真实发布版本之间的更新流程，并建设下载页。
 
 本地构建需要 Windows、PowerShell 7、.NET SDK、.NET Framework 4.8 开发包和对应版本的 Steam 游戏。克隆仓库后在项目根目录运行以下命令，按提示输入游戏目录。
 

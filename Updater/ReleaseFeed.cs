@@ -18,6 +18,23 @@ namespace ExtendedCrew.Update
         public string tag_name { get; set; }
         public bool draft { get; set; }
         public bool prerelease { get; set; }
+        public Attachment[] assets { get; set; }
+
+        internal sealed class Attachment
+        {
+            public string name { get; set; }
+            public string state { get; set; }
+            public long size { get; set; }
+            public string digest { get; set; }
+        }
+
+        internal void CheckAsset(string name, long size, string sha256)
+        {
+            var matches = assets?.Where(a => a != null && a.name == name).ToArray();
+            if (matches == null || matches.Length != 1 || matches[0].state != "uploaded" ||
+                matches[0].size != size || matches[0].digest != "sha256:" + sha256)
+                throw new InvalidDataException("release asset mismatch");
+        }
     }
 
     internal sealed class Manifest
@@ -52,7 +69,6 @@ namespace ExtendedCrew.Update
         internal const int Limit = 16 * 1024 * 1024;
         internal static readonly Version Current = Version.Parse(Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
         internal static readonly XElement Target = XDocument.Parse(Resource("Release.props")).Root.Element("PropertyGroup");
-        internal static readonly string Publisher = Resource("Publisher.xml");
         internal static readonly Regex HashFormat = new Regex(@"\A[0-9a-f]{64}\z");
         private static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 1024 * 1024, RecursionLimit = 24 };
 
@@ -82,15 +98,9 @@ namespace ExtendedCrew.Update
                 .OrderByDescending(r => ParseTag(r.tag_name)).ThenBy(r => r.prerelease).ToArray();
         }
 
-        internal static Manifest Verify(byte[] bytes, byte[] signature, Release release, string key)
+        internal static Manifest Verify(byte[] bytes, Release release)
         {
-            using (var rsa = new RSACryptoServiceProvider())
-            {
-                rsa.PersistKeyInCsp = false;
-                rsa.FromXmlString(key);
-                if (!rsa.VerifyData(bytes, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
-                    throw new InvalidDataException("signature");
-            }
+            release.CheckAsset("update.json", bytes.LongLength, Hash(bytes));
             var m = Json.Deserialize<Manifest>(new UTF8Encoding(false, true).GetString(bytes));
             if (m == null || m.schemaVersion != 1 || m.product != "ExtendedCrew" || m.platform != "win-x64" ||
                 m.tag != release.tag_name || m.tag != "v" + m.version || !(ParseTag(m.tag) > Current) ||
@@ -99,6 +109,7 @@ namespace ExtendedCrew.Update
                 m.asset == null || m.asset.name != "ExtendedCrew-" + m.version + "-win-x64.zip" ||
                 !HashFormat.IsMatch(m.asset.sha256 ?? "") || m.asset.bytes <= 0 || m.asset.bytes > Limit)
                 throw new InvalidDataException("manifest");
+            release.CheckAsset(m.asset.name, m.asset.bytes, m.asset.sha256);
             return m;
         }
 
@@ -155,8 +166,7 @@ namespace ExtendedCrew.Update
             foreach (var release in Candidates(releases, preview).Take(5))
             {
                 var tag = release.tag_name;
-                var m = Verify(Read(AssetUrl(tag,"update.json"), 64 * 1024),
-                    Read(AssetUrl(tag,"update.json.sig"), 1024), release, Publisher);
+                var m = Verify(Read(AssetUrl(tag,"update.json"), 64 * 1024), release);
                 if (!Compatible(m, actual)) { incompatible = true; continue; }
                 if (expected != null && m.asset.sha256 != expected) throw new InvalidDataException("changed release");
                 return m;

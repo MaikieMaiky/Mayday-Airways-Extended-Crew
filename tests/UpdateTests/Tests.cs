@@ -3,7 +3,6 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Collections.Generic;
-using System.Security.Cryptography;
 using System.Text;
 using System.Web.Script.Serialization;
 using ExtendedCrew.Update;
@@ -58,20 +57,27 @@ class Tests
                 version = Feed.Target.Element("SupportedGameVersion").Value, steamBuild=(int)Feed.Target.Element("SteamBuild") },
             asset = new Manifest.Asset {name="ExtendedCrew-"+next+"-win-x64.zip",bytes=bytes.Length,sha256=Feed.Hash(bytes)}
         };
-        using (var key = new RSACryptoServiceProvider(2048))
+        var data = Encoding.UTF8.GetBytes(json.Serialize(m));
+        stable.assets = new[]
         {
-            key.PersistKeyInCsp = false;
-            string pub=key.ToXmlString(false);
-            var data=Encoding.UTF8.GetBytes(json.Serialize(m));
-            var sig=key.SignData(data,HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1);
-            m=Feed.Verify(data,sig,stable,pub);
-            Expect(Feed.Compatible(m,hash),"valid signed release");
-            Expect(!Feed.Compatible(m,new string('b',64)),"game mismatch");
-            Reject<InvalidDataException>(()=>Feed.Verify(data,sig,stable,Feed.Publisher),"foreign publisher");
-            Reject<InvalidDataException>(()=>Feed.Verify(data,sig,preview,pub),"channel and tag mismatch");
-            data[0]^=1;
-            Reject<InvalidDataException>(()=>Feed.Verify(data,sig,stable,pub),"modified manifest");
-        }
+            new Release.Attachment {name="update.json",state="uploaded",size=data.Length,digest="sha256:"+Feed.Hash(data)},
+            new Release.Attachment {name=m.asset.name,state="uploaded",size=bytes.Length,digest="sha256:"+Feed.Hash(bytes)}
+        };
+        var response = Encoding.UTF8.GetBytes(json.Serialize(releases));
+        var candidate = Feed.Candidates(response,false).Single();
+        m = Feed.Verify(data,candidate);
+        Expect(Feed.Compatible(m,hash),"GitHub release with manifest and ZIP only");
+        Expect(!Feed.Compatible(m,new string('b',64)),"game mismatch");
+        preview.assets = stable.assets;
+        Reject<InvalidDataException>(()=>Feed.Verify(data,preview),"channel and tag mismatch");
+        candidate.assets[1].digest = null;
+        Reject<InvalidDataException>(()=>Feed.Verify(data,candidate),"missing GitHub digest");
+        candidate.assets[1].digest = "sha256:"+new string('0',64);
+        Reject<InvalidDataException>(()=>Feed.Verify(data,candidate),"mismatched ZIP digest");
+        candidate.assets = stable.assets.Concat(stable.assets).ToArray();
+        Reject<InvalidDataException>(()=>Feed.Verify(data,candidate),"ambiguous assets");
+        data[0]^=1;
+        Reject<InvalidDataException>(()=>Feed.Verify(data,stable),"modified manifest");
         var payload = Install.Inspect(bytes,m.asset);
         bytes[0]^=1;
         Reject<InvalidDataException>(()=>Install.Inspect(bytes,m.asset),"changed ZIP");

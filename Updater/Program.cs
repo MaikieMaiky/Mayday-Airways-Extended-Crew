@@ -50,7 +50,7 @@ namespace ExtendedCrew.Update
             catch (Exception e)
             {
                 string status = e is RateLimitedException ? "limited" : e is NotSupportedException ? "manual" :
-                    e is InvalidDataException || e is System.Security.Cryptography.CryptographicException ? "invalid" :
+                    e is InvalidDataException ? "invalid" :
                     e is HttpRequestException || e is OperationCanceledException ? "offline" :
                     e is AggregateException ? "recovery" : "failed";
                 try { State(status); } catch { }
