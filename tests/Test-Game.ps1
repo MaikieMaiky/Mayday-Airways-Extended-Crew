@@ -45,6 +45,7 @@ function Test-CrewCheck([string]$flag, [string]$expected) {
     $p = Start-Process -FilePath "$copy/ExtendedCrew.Updater.exe" -ArgumentList "check $id stable" -WorkingDirectory $copy -WindowStyle Hidden -Wait -PassThru
     $lines = Get-Content $status
     if ($p.ExitCode -ne 1 -or $lines[0] -ne $id -or $lines[1] -ne $expected) { throw "Unexpected response to $flag" }
+    if ($expected -eq 'limited' -and $lines[4] -notmatch '^\d\d-\d\d \d\d:\d\d:\d\d$') { throw 'Missing retry time' }
     Rename-Item -LiteralPath "$feed/$flag" -NewName "$flag.done"
     Write-Host "PASS $flag"
 }
@@ -96,7 +97,27 @@ try {
     $manifest | ConvertTo-Json -Depth 5 | Set-Content "$feed/update.json" -Encoding utf8
     $release = @{tag_name="v$next"; draft=$false; prerelease=$false; assets=@($zip,(Get-CrewAsset 'update.json'))}
     ConvertTo-Json -InputObject @($release) -Depth 6 | Set-Content "$feed/releases.json" -Encoding utf8
-    Test-CrewCheck 'limited' 'limited'
+    foreach ($flag in 'limited','exhausted') {
+        Test-CrewCheck $flag 'limited'
+        $retry = "$copy/ExtendedCrew-Update/retry.txt"
+        $seconds = [long](Get-Content $retry) - [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+        $delay = if ($flag -eq 'limited') { 120 } else { 300 }
+        if ($seconds -lt ($delay-10) -or $seconds -gt ($delay+1)) { throw "Wrong retry delay $seconds" }
+        $requests = Get-Content "$feed/requests.txt" -Raw
+        Test-CrewCheck "cached-$flag" 'limited'
+        if ($requests -ne (Get-Content "$feed/requests.txt" -Raw)) { throw 'Repeated request during cooldown' }
+        Set-Content $retry '1'
+    }
+    Rename-Item -LiteralPath "$feed/releases.json" -NewName 'release.full'
+    Set-Content "$feed/releases.json" '[]'
+    foreach ($case in 'auto stable current','auto stable recent','auto preview current','check stable current') {
+        $mode,$channel,$expected = $case.Split(' ')
+        $id = [guid]::NewGuid().ToString('N')
+        $p = Start-Process -FilePath "$copy/ExtendedCrew.Updater.exe" -ArgumentList "$mode $id $channel" -WorkingDirectory $copy -WindowStyle Hidden -Wait -PassThru
+        if ($p.ExitCode -or (Get-Content $status)[1] -ne $expected) { throw "Wrong check result $case" }
+        Write-Host "PASS $case"
+    }
+    [IO.File]::Replace("$feed/release.full","$feed/releases.json","$feed/empty.json")
     Test-CrewCheck 'bad-redirect' 'invalid'
     Rename-Item -LiteralPath "$copy/ExtendedCrew.cabin-test" -NewName 'ExtendedCrew.update-test'
     Invoke-CrewProbe 'menu'

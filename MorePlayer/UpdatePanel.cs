@@ -92,7 +92,7 @@ namespace MorePlayer
                         return;
                     }
                 }
-                if (_auto) StartRequest(false);
+                if (_auto) StartRequest(false, true);
             }
             catch (Exception e) { Error(e); }
         }
@@ -108,7 +108,7 @@ namespace MorePlayer
             catch (Exception e) { Error(e); }
         }
 
-        private void StartRequest(bool download)
+        private void StartRequest(bool download, bool automatic = false)
         {
             if (Busy) return;
             try
@@ -117,7 +117,7 @@ namespace MorePlayer
                 if (!File.Exists(exe)) { SetState("missing"); return; }
                 if (download && (_state != "available" || !ValidHash(_digest))) return;
                 _token = Guid.NewGuid().ToString("N");
-                string args = (download ? "install " : "check ") + _token + (_preview ? " preview" : " stable");
+                string args = (download ? "install " : automatic ? "auto " : "check ") + _token + (_preview ? " preview" : " stable");
                 if (download) args += " " + _digest;
                 var process = Process.Start(new ProcessStartInfo(exe,args)
                 {
@@ -253,6 +253,10 @@ namespace MorePlayer
             {
                 case "checking": headline = L("正在检查更新…","Checking for updates…"); break;
                 case "current": headline = L("当前通道暂无新版","No newer release in this channel"); break;
+                case "recent":
+                    headline = L("最近已检查过更新","Recently checked");
+                    body = L("过去 6 小时内未发现新版。可手动重新检查。","No new version found in the past 6 hours. Check manually to refresh.");
+                    break;
                 case "available":
                     headline = L("新版本 ","New version ") + _version;
                     body = L("确认后下载，正常退出游戏后安装。\n","Download now and install after exiting the game.\n") + _notes;
@@ -269,7 +273,7 @@ namespace MorePlayer
                 case "invalid": case "changed": headline = L("更新校验未通过","Update verification failed"); break;
                 case "limited":
                     headline = L("GitHub 请求次数已达上限","GitHub rate limit reached");
-                    body = L("请稍后再检查更新。当前版本仍可正常游玩。","Try again later. You can continue playing.");
+                    body = L("可继续游玩。请在本地时间 ","You can keep playing. Retry after ") + _notes + L(" 后再检查。"," local time.");
                     break;
                 case "offline": headline = L("暂时无法连接 GitHub","GitHub is unavailable"); break;
                 case "busy": headline = L("更新助手正在运行","Updater already running"); break;

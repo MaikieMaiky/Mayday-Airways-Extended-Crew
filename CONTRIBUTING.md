@@ -17,7 +17,9 @@ $game = Read-Host 'Steam 游戏目录'
 .\tests\Test-Release.ps1 -Local
 ./tests/Test-Updater.ps1 -GameDir $game
 ./tests/Test-Setup.ps1 -GameDir $game
+./tests/Test-Installer.ps1 -GameDir $game
 ./tests/Test-Game.ps1 -GameDir $game
+./Build-Site.ps1
 git diff --check
 ```
 
@@ -29,6 +31,15 @@ git diff --check
 2. 关闭游戏，保持 Steam 可用。执行 `Test-Game.ps1` 会在 `dist/game-随机编号` 创建独立副本，启动三次游戏并自动退出。探针仅在有 `ExtendedCrew.test-only` 标记的副本中运行。单人房主模式关闭网络监听，通过 Mirror 在进程内加入 7 条模拟连接，验证生成、补位、状态保护、物品和座位互斥、结算序列化。模拟连接只接收服务器发送的数据，不运行远端客户端。Steam 传输测试只核对两种服务器实现的容量字段。测试将单人存档重定向到副本，关闭成就和提示记录写入，并对比每次启动前后的本机 Full 目录文件摘要。
 3. 真人测试依次验证 4、5、8 人和第 9 人拒绝，至少包括一名原版客机。检查邀请、重连、返舱、座位、语音、安全绳、死亡、观战和整局结算。分别记录房主和客机的结果。
 4. `Test-Setup.ps1` 在临时目录中验证安装、重复安装冲突、游戏版本不匹配、文件占用、卸载回退和共享加载器保留。
+5. `Test-Installer.ps1` 直接加载 ZIP 中的图形安装器，验证多库查找、安装文件与脚本版逐字节一致、拒绝冲突、异常回退和保留设置。使用独立 PowerShell 进程运行每轮测试。
+
+6. 有 0.2.0 本地归档时，运行 `powershell.exe -NoProfile -File ./tests/Test-Migration.ps1 -GameDir $game`。脚本调用旧版助手的包检查和替换逻辑，跳过网络发现阶段。
+
+## 下载网站
+
+运行 `Build-Site.ps1` 生成 `dist/local/site-版本/index.html` 及完整站点 ZIP。网页的下载地址是相对路径，可以在本机、子目录和静态主机使用。只部署该站点目录，禁止上传整个 dist。仓库中的 site 目录存放模板与配图。
+
+发布构建完成后执行 `./Build-Site.ps1 -Release`。它会检查标签、清单、安装包及源码文件，然后生成 `dist/site-版本/`。GitHub Pages 可用独立的 gh-pages 分支，根目录仅存放生成的站点内容。站点 ZIP 和玩家安装包是两个独立文件，GitHub Release 使用下面列出的三份附件。更新站点后需实际下载一次，核对网页 SHA-256 和 Release 附件一致。
 
 ## 发布检查
 

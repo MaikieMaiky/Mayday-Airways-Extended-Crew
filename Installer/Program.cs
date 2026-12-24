@@ -1,0 +1,96 @@
+using System;
+using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
+
+namespace ExtendedCrew.Setup
+{
+    internal sealed class Window : Form
+    {
+        readonly TextBox path = new TextBox { Dock=DockStyle.Fill, Margin=new Padding(0,5,10,0) };
+        readonly Label result = new Label { Dock=DockStyle.Fill, AutoEllipsis=true, Padding=new Padding(0,12,0,0) };
+
+        readonly Color blue = Color.FromArgb(15,64,110);
+        private Button ButtonFor(string text, EventHandler click, bool primary = false)
+        {
+            var button = new Button { Text=text, AutoSize=true, MinimumSize=new Size(98,38), FlatStyle=FlatStyle.Flat,
+                BackColor=primary ? blue : Color.White, ForeColor=primary ? Color.White : blue, Margin=new Padding(0,0,10,0) };
+            button.Click += click;
+            return button;
+        }
+        internal Window()
+        {
+            Text = "Extended Crew   /   v" + Package.Version;
+            AutoScaleMode=AutoScaleMode.Font;
+            Font = new Font("Microsoft YaHei UI", 10);
+            ClientSize=new Size(630,340);
+            MinimumSize=Size;
+            StartPosition=FormStartPosition.CenterScreen;
+            BackColor=Color.White;
+            ForeColor=blue;
+            var layout = new TableLayoutPanel { Dock=DockStyle.Fill, ColumnCount=2, RowCount=5, Padding=new Padding(24) };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            foreach (var height in new[]{54,36,46,0,48}) layout.RowStyles.Add(new RowStyle(height == 0 ? SizeType.Percent : SizeType.Absolute, height == 0 ? 100 : height));
+            Controls.Add(layout);
+            void Row(Control c,int i) { layout.Controls.Add(c,0,i); layout.SetColumnSpan(c,2); }
+            Row(new Label { Text="Extended Crew  /  8 人机组", Font=new Font(Font.FontFamily,18,FontStyle.Bold), Dock=DockStyle.Fill },0);
+            Row(new Label { Text="选择 Mayday Airways 游戏目录     ·     Steam Build " + Package.Build, Dock=DockStyle.Fill },1);
+            layout.Controls.Add(path,0,2);
+            layout.Controls.Add(ButtonFor("浏览…",(s,e) => {
+                using (var picker=new FolderBrowserDialog { Description="选择包含 MaydayAirways.exe 的目录", ShowNewFolderButton=false })
+                    if (picker.ShowDialog(this)==DialogResult.OK) path.Text=picker.SelectedPath;
+            }),1,2);
+            Row(result,3);
+            var actions=new FlowLayoutPanel { Dock=DockStyle.Fill, WrapContents=false };
+            Row(actions,4);
+            var install=ButtonFor("安装模组",(s,e)=>Run(false),true);
+            var remove=ButtonFor("卸载模组",(s,e)=>Run(true));
+            actions.Controls.AddRange(new Control[]{install,remove,ButtonFor("检查目录",(s,e)=>Check())});
+            path.TextChanged += (s,e)=>{ result.Text="点击检查目录，确认游戏版本与文件状态。"; };
+            try { path.Text=Package.FindSteam(); Check(); } catch (Exception e) { result.Text=e.Message; }
+        }
+        string Game => path.Text.Trim().Trim('"');
+        void Check()
+        {
+            try
+            {
+                bool present=File.Exists(Path.Combine(Game,Package.Plugin));
+                Package.Check(Game,present);
+                result.Text=present ? "本版已安装。需要移除时请选择卸载模组。" : "游戏版本匹配，可以安装。请在退出游戏后操作。";
+            }
+            catch (Exception e) { result.Text=e.Message; }
+        }
+        void Run(bool uninstall)
+        {
+            try
+            {
+                Package.Check(Game,uninstall);
+                var action=uninstall ? "卸载" : "安装";
+                if (MessageBox.Show(this,"确认"+action+" Extended Crew v"+Package.Version+"？\n"+Game,action,
+                    MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK) return;
+                result.Text=Package.Apply(Game,uninstall);
+                MessageBox.Show(this,result.Text,action,MessageBoxButtons.OK,MessageBoxIcon.Information);
+            }
+            catch (Exception e) { result.Text=e.Message; MessageBox.Show(this,e.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Warning); }
+        }
+    }
+    internal static class Program
+    {
+        [STAThread]
+        static int Main(string[] args)
+        {
+            // Non-interactive operations are read-only. Every write requires a GUI confirmation.
+            if (args.Length==1 && args[0]=="--check-steam")
+            {
+                try { var game=Package.FindSteam(); Package.Check(game,File.Exists(Path.Combine(game,Package.Plugin))); return 0; }
+                catch { return 1; }
+            }
+            if (args.Length!=0) return 2;
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new Window());
+            return 0;
+        }
+    }
+}

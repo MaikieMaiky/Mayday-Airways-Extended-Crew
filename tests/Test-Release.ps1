@@ -29,7 +29,7 @@ $expected = @(
     'payload/MaydayMods/ExtendedCrew.dll','payload/MaydayModLoader.dll','payload/ExtendedCrew.Updater.exe',
     'payload/doorstop_config.ini','payload/.doorstop_version','payload/winhttp.dll',
     'LICENSE-UnityDoorstop.txt','UnityDoorstop-4.5.0-source.zip',
-    'README.md','CHANGELOG.md','LICENSE','NOTICE.md','Setup.ps1','Release.props'
+    'README.md','CHANGELOG.md','LICENSE','NOTICE.md','Setup.ps1','Release.props','ExtendedCrew.Setup.exe'
 )
 $archive = [IO.Compression.ZipFile]::OpenRead($zip)
 try {
@@ -38,6 +38,7 @@ try {
     foreach ($file in $archive.Entries) {
         if ($file.Length -eq 0) { throw "Empty entry $($file.FullName)" }
         $expectedHash = switch ($file.FullName) {
+            'ExtendedCrew.Setup.exe' { (Get-FileHash "$root/Installer/bin/ExtendedCrew.Setup.exe").Hash }
             'payload/ExtendedCrew.Updater.exe' { (Get-FileHash "$root/Updater/bin/ExtendedCrew.Updater.exe").Hash }
             'payload/MaydayMods/ExtendedCrew.dll' { (Get-FileHash "$root/MorePlayer/bin/ExtendedCrew.dll").Hash }
             'payload/MaydayModLoader.dll' { (Get-FileHash "$root/MaydayModLoader/bin/Release/net48/MaydayModLoader.dll").Hash }

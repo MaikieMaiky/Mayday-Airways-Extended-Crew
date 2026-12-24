@@ -23,6 +23,10 @@ class Tests
     static void Main(string[] args)
     {
         var current = Feed.Current;
+        Expect(Feed.RetryTime(1000, 25, 1200) == 1025, "Retry-After takes precedence");
+        Expect(Feed.RetryTime(1000, null, 1100) == 1100, "reset time from GitHub");
+        Expect(Feed.RetryTime(1000, null, 0) == 1600, "missing retry header fallback");
+        Expect(Feed.RetryTime(1000, null, long.MaxValue) == 87400, "bounded cooldown");
         var next = new Version(current.Major,current.Minor,current.Build + 1).ToString();
         var stable = new Release { tag_name = "v" + next };
         var preview = new Release { tag_name = "v" + (current.Major+1) + ".0.0", prerelease = true };

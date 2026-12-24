@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
-    <Version>0.2.0</Version>
-    <ReleaseNotes>游戏内可检查新版并确认下载，退出游戏后安装。 / Check and download in game, install on exit.</ReleaseNotes>
+    <Version>3.0.0</Version>
+    <ReleaseNotes>新增 Windows 安装器和下载页。更新限流时显示下次检查时间。 / Windows installer, download page and rate limit handling.</ReleaseNotes>
     <ReleaseChannel>preview</ReleaseChannel>
     <SupportedGameVersion>1.0.4</SupportedGameVersion>
     <SteamBuild>27206478</SteamBuild>

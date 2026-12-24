@@ -11,7 +11,11 @@ using System.Xml.Linq;
 
 namespace ExtendedCrew.Update
 {
-    internal sealed class RateLimitedException : Exception { }
+    internal sealed class RateLimitedException : Exception
+    {
+        internal readonly long RetryAt;
+        internal RateLimitedException(long retryAt) => RetryAt = retryAt;
+    }
 
     internal sealed class Release
     {
@@ -67,6 +71,11 @@ namespace ExtendedCrew.Update
     {
         internal const string Repo = "MaikieMaiky/Mayday-Airways-Extended-Crew";
         internal const int Limit = 16 * 1024 * 1024;
+        internal static long RetryTime(long now, double? delaySeconds, long reset)
+        {
+            double seconds = delaySeconds ?? (reset > now ? reset - now : 600);
+            return now + (long)Math.Ceiling(Math.Max(1, Math.Min(seconds, 86400)));
+        }
         internal static readonly Version Current = Version.Parse(Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
         internal static readonly XElement Target = XDocument.Parse(Resource("Release.props")).Root.Element("PropertyGroup");
         internal static readonly Regex HashFormat = new Regex(@"\A[0-9a-f]{64}\z");
@@ -145,7 +154,15 @@ namespace ExtendedCrew.Update
                         if ((int)response.StatusCode == 429 || (int)response.StatusCode == 403 &&
                             (response.Headers.RetryAfter != null ||
                              response.Headers.TryGetValues("X-RateLimit-Remaining",out var remaining) && remaining.Contains("0")))
-                            throw new RateLimitedException();
+                        {
+                            var now = DateTimeOffset.UtcNow;
+                            var retry = response.Headers.RetryAfter;
+                            long reset = 0;
+                            if (response.Headers.TryGetValues("X-RateLimit-Reset",out var values))
+                                long.TryParse(values.FirstOrDefault(),out reset);
+                            throw new RateLimitedException(RetryTime(now.ToUnixTimeSeconds(),
+                                (retry?.Delta ?? (retry?.Date - now))?.TotalSeconds, reset));
+                        }
                         response.EnsureSuccessStatusCode();
                         var content = response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
                         if (content.Length > max) throw new InvalidDataException("oversize");

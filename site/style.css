@@ -1,0 +1,789 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #112f4d;
+  --orange: #ff582d;
+  --line: #d7e0e6;
+  --paper: #f8fafc;
+  --blue: #086699;
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 24px;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    16px/1.72 "Segoe UI",
+    "Microsoft YaHei",
+    sans-serif;
+}
+[hidden],
+.symbols {
+  display: none !important;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+a:hover {
+  color: var(--blue);
+}
+svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+button {
+  color: inherit;
+  font: inherit;
+  border: 0;
+  cursor: pointer;
+  background: transparent;
+}
+:focus-visible {
+  outline: 3px solid #e7860a;
+  outline-offset: 4px;
+}
+.wrap {
+  width: min(1180px, 86%);
+  margin: auto;
+}
+header {
+  background: #fffdf8;
+}
+.bar,
+.bar nav,
+.brand,
+.actions,
+.cta,
+.jump,
+.source,
+.pass,
+.section-head,
+.route,
+.flight,
+.hash,
+footer .wrap {
+  display: flex;
+  align-items: center;
+}
+.bar {
+  height: 76px;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 600;
+}
+.brand {
+  gap: 11px;
+  font:
+    bold italic 23px/1 Arial,
+    sans-serif;
+  letter-spacing: -1px;
+  white-space: nowrap;
+}
+.bar nav {
+  gap: 44px;
+  margin-left: auto;
+  margin-right: 52px;
+}
+.source {
+  gap: 10px;
+  padding: 5px 16px;
+  border-radius: 99px;
+  border: 1px solid #a9b8c2;
+}
+.source svg,
+.history svg,
+footer svg {
+  width: 16px;
+  height: 16px;
+}
+.hero {
+  color: #fffdf5;
+  position: relative;
+  isolation: isolate;
+  background: #075c95;
+  overflow: hidden;
+}
+.hero:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #062d567d, transparent 57%),
+    url(airways.png) no-repeat center 48% / cover;
+}
+.intro {
+  padding-top: clamp(62px, 6vw, 126px);
+  padding-bottom: clamp(120px, 10.3vw, 225px);
+}
+.kicker,
+.index,
+.meta,
+.pass small {
+  font:
+    600 13px/1.6 "Consolas",
+    "Microsoft YaHei",
+    monospace;
+  letter-spacing: 1.4px;
+}
+.kicker {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.kicker span {
+  width: 33px;
+  height: 3px;
+  background: #ffd18c;
+}
+.kicker b {
+  color: #94d4ec;
+}
+h1 {
+  font:
+    1000 italic clamp(58px, 6.18vw, 105px)/0.86 "Arial Black",
+    "Arial",
+    sans-serif;
+  letter-spacing: -0.055em;
+  margin: 24px 0 26px -5px;
+  color: #fff8e8;
+  text-shadow: 0 0.048em 0 #073d68;
+}
+h1 span {
+  color: #ff7445;
+}
+.intro p {
+  font-size: clamp(17px, 1.42vw, 23px);
+  margin: 0 0 29px;
+  font-weight: 500;
+  text-shadow: 0 1px 4px #013255;
+}
+.actions {
+  gap: 28px;
+}
+.cta,
+.jump {
+  gap: 11px;
+  font-weight: 700;
+}
+.cta {
+  background: var(--orange);
+  color: white;
+  box-shadow: 0 4px #bc3a1a;
+  padding: 14px 26px;
+  border-radius: 9px;
+  font-size: 18px;
+  transition: transform 0.15s;
+}
+.cta:hover {
+  color: white;
+  background: #ed461b;
+  transform: translateY(-2px);
+}
+.cta svg {
+  width: 23px;
+  height: 23px;
+}
+.jump:hover {
+  color: #ffe5ae;
+}
+.jump svg {
+  transform: rotate(90deg);
+}
+.meta {
+  letter-spacing: 0.25px;
+  margin-top: 23px;
+  font-weight: 600;
+  text-shadow: 0 1px 4px #032d57;
+}
+.pass {
+  isolation: isolate;
+  position: relative;
+  margin-top: -61px;
+  border-radius: 16px;
+  justify-content: space-between;
+  min-height: 146px;
+  box-shadow:
+    0 12px 35px #173c6015,
+    0 1px 2px #173c6018;
+  background: white;
+  padding-left: 4.1%;
+  overflow: hidden;
+}
+.pass small {
+  display: block;
+  color: #62778b;
+  letter-spacing: 1.5px;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+.pass strong {
+  display: block;
+  font:
+    bold 23px/1.3 "Segoe UI",
+    "Microsoft YaHei",
+    sans-serif;
+  white-space: nowrap;
+}
+.route {
+  gap: 18px;
+  text-align: center;
+}
+.route strong {
+  font:
+    900 42px/0.95 "Arial Black",
+    Arial,
+    sans-serif;
+}
+.route div:last-child {
+  color: #ee4e24;
+}
+.flight {
+  width: clamp(62px, 7vw, 121px);
+  gap: 6px;
+  color: #ed512b;
+  margin-top: 23px;
+}
+.flight:before,
+.flight:after {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed #8b9db0;
+}
+.flight svg {
+  transform: rotate(90deg);
+  width: 25px;
+  height: 25px;
+}
+.status {
+  position: relative;
+}
+.status strong {
+  font-size: 19px;
+}
+.status span {
+  font-size: 13px;
+  color: #a34a21;
+}
+.stub {
+  position: relative;
+  border-left: 2px dashed #d4dfe6;
+  align-self: stretch;
+  display: grid;
+  align-content: center;
+  padding: 0 4%;
+}
+.stub:before,
+.stub:after {
+  content: "";
+  position: absolute;
+  left: -12px;
+  border-radius: 50%;
+  height: 22px;
+  width: 22px;
+  background: var(--paper);
+  top: -11px;
+}
+.stub:after {
+  top: auto;
+  bottom: -11px;
+}
+.barcode {
+  display: block;
+  width: 120px;
+  height: 44px;
+  background: repeating-linear-gradient(
+    90deg,
+    #142e47 0 2px,
+    white 2px 4px,
+    #142e47 4px 5px,
+    white 5px 7px,
+    #142e47 7px 11px,
+    white 11px 14px,
+    #142e47 14px 17px,
+    white 17px 20px,
+    #142e47 20px 21px,
+    white 21px 23px
+  );
+}
+.stub small {
+  text-align: center;
+  letter-spacing: 3px;
+  margin: 6px 0 0;
+}
+.guide,
+.questions {
+  padding: 85px 0 90px;
+}
+.section-head {
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.index {
+  color: #b94724;
+  letter-spacing: 2px;
+  font-size: 13px;
+}
+h2 {
+  font-size: clamp(30px, 3vw, 43px);
+  line-height: 1.2;
+  letter-spacing: -1.4px;
+  margin: 10px 0 0;
+}
+.roles {
+  background: #e6ebee;
+  border-radius: 50px;
+  padding: 4px;
+  display: flex;
+}
+.roles button {
+  padding: 8px 22px;
+  border-radius: 45px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.roles button[aria-pressed="true"] {
+  color: white;
+  background: var(--ink);
+}
+.steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5%;
+  padding: 0;
+  margin: 42px 0 34px;
+  counter-reset: step;
+}
+.steps li {
+  border-top: 1px solid #b5c4cf;
+  padding-top: 22px;
+  counter-increment: step;
+}
+.steps li:before {
+  content: counter(step, decimal-leading-zero);
+  font: italic 900 25px/1 Arial;
+  color: #db461d;
+  float: left;
+  margin: 3px 15px 0 0;
+}
+h3 {
+  font-size: 21px;
+  line-height: 1.5;
+  margin: 0;
+}
+p {
+  margin: 12px 0 0;
+  color: #41566c;
+}
+.intro p {
+  color: inherit;
+}
+.guide a,
+.answers a,
+.history {
+  color: #06649e;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+code,
+kbd {
+  font:
+    0.94em Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+}
+kbd {
+  border: 1px solid #bdcbd2;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+  padding: 20px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary:after {
+  content: "+";
+  font: normal 24px Arial;
+  color: var(--blue);
+}
+[open] > summary:after {
+  content: "−";
+}
+details {
+  border-bottom: 1px solid var(--line);
+}
+details p {
+  margin: 0 0 22px;
+}
+.checksum {
+  border-top: 1px solid var(--line);
+}
+.checksum[open] {
+  padding-bottom: 22px;
+}
+.hash {
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.hash button {
+  font-size: 14px;
+  background: var(--ink);
+  border-radius: 6px;
+  color: white;
+  padding: 6px 14px;
+  flex-shrink: 0;
+}
+.updates {
+  background: #e6f2f7;
+  padding: 68px 0;
+}
+.updates .wrap,
+.questions {
+  display: grid;
+  grid-template-columns: 36% auto;
+  gap: 5%;
+}
+.release h3 {
+  font: 800 30px Arial;
+}
+.release span {
+  font:
+    600 14px "Microsoft YaHei",
+    sans-serif;
+  vertical-align: middle;
+  color: #a73613;
+  padding: 4px 10px;
+  background: #ffe6d7;
+  border-radius: 6px;
+}
+.history {
+  display: inline-block;
+  margin-top: 24px;
+}
+.answers {
+  border-top: 1px solid var(--line);
+}
+footer {
+  background: #112f4d;
+  color: white;
+  font-size: 14px;
+}
+footer .wrap {
+  justify-content: space-between;
+  gap: 24px;
+  padding: 36px 0;
+}
+footer .brand {
+  font-size: 19px;
+}
+footer span {
+  color: #cedde8;
+}
+footer a:hover {
+  color: #ffc78d;
+}
+@media (min-width: 1800px) {
+  .wrap {
+    width: 80%;
+    max-width: 1520px;
+  }
+}
+@media (max-width: 1100px) {
+  .wrap {
+    width: 90%;
+  }
+  .stub {
+    padding: 0 2.6%;
+  }
+  .barcode {
+    width: 94px;
+  }
+  .pass strong {
+    font-size: 20px;
+  }
+  .route strong {
+    font-size: 37px;
+  }
+  .hero:before {
+    background-position:
+      0 center,
+      41% center;
+  }
+  .intro {
+    padding-bottom: 105px;
+  }
+  .steps {
+    gap: 3%;
+  }
+  .bar nav {
+    gap: 28px;
+    margin-right: 36px;
+  }
+}
+@media (max-width: 880px) {
+  .pass .stub {
+    display: none;
+  }
+  .pass {
+    padding: 0 4%;
+    min-height: 124px;
+  }
+  .bar nav {
+    gap: 17px;
+    margin-right: 19px;
+  }
+  .hero:before {
+    background-position:
+      0 center,
+      30% center;
+  }
+  .intro {
+    padding-top: 54px;
+  }
+  .intro p {
+    max-width: 345px;
+    font-size: 16px;
+  }
+  .steps {
+    gap: 18px;
+  }
+  .steps li:before {
+    float: none;
+    display: block;
+    margin-bottom: 12px;
+  }
+  .guide,
+  .questions {
+    padding: 60px 0;
+  }
+  .questions,
+  .updates .wrap {
+    grid-template-columns: 29% auto;
+  }
+  .bar {
+    font-size: 14px;
+  }
+  .brand {
+    font-size: 20px;
+  }
+}
+@media (max-width: 720px) {
+  .wrap {
+    width: 89%;
+  }
+  .bar {
+    height: 64px;
+  }
+  .bar nav {
+    display: none;
+  }
+  .brand {
+    font-size: 20px;
+  }
+  .brand img {
+    width: 30px;
+  }
+  .source {
+    padding: 3px 12px;
+    gap: 6px;
+  }
+  .hero {
+    background: linear-gradient(#0067a0, #0176b4);
+  }
+  .hero:before {
+    inset: auto 0 0;
+    height: 82vw;
+    background:
+      linear-gradient(#0176b4 0%, transparent 24%),
+      url(airways.png) right bottom/auto 100% no-repeat;
+  }
+  .intro {
+    padding: 45px 0 78vw;
+  }
+  .kicker {
+    font-size: 12px;
+    gap: 10px;
+  }
+  .intro p {
+    max-width: none;
+    font-size: 16px;
+    margin-bottom: 22px;
+  }
+  .actions {
+    gap: 23px;
+  }
+  .cta {
+    font-size: 16px;
+    padding: 13px 18px;
+  }
+  .jump {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .meta {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .pass {
+    margin-top: -35px;
+    min-height: 106px;
+  }
+  .pass .build {
+    display: none;
+  }
+  .route {
+    gap: 7px;
+  }
+  .route strong {
+    font-size: 26px;
+  }
+  .flight {
+    width: 33px;
+    gap: 3px;
+  }
+  .flight svg {
+    width: 17px;
+  }
+  .pass small {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .pass > div:not(.route) strong {
+    font-size: 15px;
+  }
+  .status span {
+    font-size: 12px;
+  }
+  .status small {
+    display: none;
+  }
+  .pass > div:nth-child(2) {
+    text-align: center;
+  }
+  .guide,
+  .questions,
+  .updates {
+    padding: 50px 0;
+  }
+  .steps,
+  .questions,
+  .updates .wrap {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .steps {
+    margin: 30px 0;
+  }
+  .steps li:before {
+    float: left;
+  }
+  .steps li {
+    padding-top: 17px;
+  }
+  h1 {
+    font-size: clamp(42px, 14.7vw, 88px);
+    margin: 18px 0 20px -2px;
+  }
+  h3 {
+    font-size: 19px;
+  }
+  .roles button {
+    font-size: 14px;
+    padding: 6px 13px;
+  }
+  .index {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+  .history {
+    margin-top: 15px;
+  }
+  .hash,
+  .section-head {
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  footer .wrap {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 13px;
+  }
+  .hash code {
+    max-width: 100%;
+  }
+}
+@media (max-width: 370px) {
+  .intro p {
+    font-size: 15px;
+  }
+  .actions {
+    gap: 14px;
+  }
+  .pass {
+    padding: 0 3%;
+  }
+  .route {
+    gap: 3px;
+  }
+  .route strong {
+    font-size: 22px;
+  }
+  .flight {
+    width: 22px;
+  }
+  .pass > div:not(.route) strong {
+    font-size: 13px;
+  }
+  .status span {
+    font-size: 12px;
+  }
+  .roles button {
+    padding: 6px 11px;
+  }
+  .cta {
+    padding: 11px 12px;
+  }
+  .meta {
+    font-size: 12px;
+    max-width: 100%;
+  }
+  .meta .size {
+    display: none;
+  }
+  .steps li {
+    min-width: 0;
+  }
+  .status span {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .cta {
+    transition: none;
+  }
+}

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Extended Crew · Mayday Airways 8 人联机模组</title>
+    <meta
+      name="description"
+      content="下载 Extended Crew，和朋友一起组建最多 8 人的 Mayday Airways 机组。提供 Windows 安装器、安装指引和更新说明。"
+    />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="main.js"></script>
+  </head>
+  <body id="top">
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="download" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6" /></symbol>
+
+        <symbol id="plane" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M1 15v-2l9-5V4q0-3 2-3t2 3v4l9 5v2l-9-2v6l3 2v2l-5-1-5 1v-2l3-2v-6z"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#top"><img src="mark.svg" alt="" width="40" height="29" />Extended Crew</a>
+        <nav aria-label="站内导航">
+          <a href="#guide">安装指南</a><a href="#update">版本更新</a><a href="#faq">常见问题</a>
+        </nav>
+        <a class="source" href="@@repo@@">GitHub </a>
+      </div>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="title">
+        <div class="wrap intro">
+          <div class="kicker"><span></span> MAYDAY AIRWAYS <b>/</b> 多人联机模组</div>
+          <h1 id="title">EXTENDED<br />CREW<span>.</span></h1>
+          <p>把 4 人机组扩展到 <strong>8 人</strong>，让好友一起登机。</p>
+          <div class="actions">
+            <a class="cta" download href="@@file@@"
+              ><svg><use href="#download" /></svg>下载 Windows 版</a
+            ><a class="jump" href="#guide">安装指南 </a>
+          </div>
+          <div class="meta">
+            v@@version@@ &nbsp;·&nbsp; @@channel@@ &nbsp;·&nbsp; Windows x64<span class="size">
+              &nbsp;·&nbsp; ZIP @@size@@</span
+            >
+          </div>
+        </div>
+      </section>
+      <div class="wrap pass">
+        <div class="route">
+          <div><small>原版</small><strong>04</strong></div>
+          <span class="flight"
+            ><svg><use href="#plane" /></svg
+          ></span>
+          <div><small>扩展后</small><strong>08</strong></div>
+        </div>
+        <div><small>游戏版本</small><strong>Steam @@game@@</strong></div>
+        <div class="build"><small>适配构建</small><strong>@@build@@</strong></div>
+        <div class="status">
+          <small>测试进度</small><strong>模拟已通过</strong><span>真人联机待验证</span>
+        </div>
+        <div class="stub"><span class="barcode"></span><small>EC · @@version@@</small></div>
+      </div>
+      <section class="wrap guide" id="guide">
+        <div class="section-head">
+          <div>
+            <div class="index">BOARDING</div>
+            <h2>安装指南</h2>
+          </div>
+          <div class="roles" role="group" aria-label="选择你的角色">
+            <button type="button" data-role="host" aria-pressed="true">我是房主</button
+            ><button type="button" data-role="guest" aria-pressed="false">我是好友</button>
+          </div>
+        </div>
+        <ol id="host" class="steps">
+          <li>
+            <h3>下载并解压</h3>
+            <p>
+              退出游戏，<a href="@@file@@" download>下载安装包</a>。右键
+              ZIP，选择「全部解压」，放在游戏目录以外。
+            </p>
+          </li>
+          <li>
+            <h3>双击安装器</h3>
+            <p>运行 <code>ExtendedCrew.Setup.exe</code>，确认识别到的游戏目录，点击「安装模组」。</p>
+          </li>
+          <li>
+            <h3>开房邀请好友</h3>
+            <p>从 Steam 启动游戏，创建好友房。按 <kbd>Esc</kbd> → 房间人数上限，选择 1～8 人，包含房主。</p>
+          </li>
+        </ol>
+        <ol id="guest" class="steps" hidden>
+          <li>
+            <h3>核对游戏版本</h3>
+            <p>确保大家使用同一版 Steam 正式版，房主已安装模组。当前适配 Build @@build@@。</p>
+          </li>
+          <li>
+            <h3>选择是否安装</h3>
+            <p>可以先用原版尝试加入，混合联机仍待实测。想看完整名单，请和房主安装同一版本的模组。</p>
+          </li>
+          <li>
+            <h3>接受 Steam 邀请</h3>
+            <p>打开游戏，接受房主的好友邀请。人数上限由房主设置，好友端没有人数选择器。</p>
+          </li>
+        </ol>
+        <details class="checksum">
+          <summary>核对安装包 SHA-256</summary>
+          <p>在下载目录打开 PowerShell，运行 <code>Get-FileHash .\@@file@@</code>，将结果与下面的值比较。</p>
+          <div class="hash">
+            <code id="digest">@@sha@@</code
+            ><button id="copy" type="button" aria-live="polite">复制校验值</button>
+          </div>
+          <a href="@@file@@.sha256" download>下载校验文件</a>
+        </details>
+      </section>
+      <section id="update" class="updates">
+        <div class="wrap">
+          <div>
+            <div class="index">RELEASE</div>
+            <h2>版本更新</h2>
+            <a class="history" href="@@repo@@/releases">GitHub Releases </a>
+          </div>
+          <div class="release">
+            <h3>v@@version@@ <span>@@channel@@</span></h3>
+            <p>
+              新增 Windows 图形安装器，自动识别 Steam 游戏目录。遇到 GitHub
+              限流时，游戏内会显示下次可检查的时间。
+            </p>
+            <p>
+              按 <kbd>Esc</kbd> → 模组更新 →
+              检查更新。默认只查稳定版。要接收预览版，请把通道切换到「含预览版」。确认下载后，正常退出游戏，等助手安装完成再启动。
+            </p>
+          </div>
+        </div>
+      </section>
+      <section class="wrap questions" id="faq">
+        <div>
+          <div class="index">FAQ</div>
+          <h2>常见问题</h2>
+        </div>
+        <div class="answers">
+          <details>
+            <summary>安装器找不到游戏怎么办？</summary>
+            <p>
+              在 Steam 库右键 Mayday Airways，选择「管理 → 浏览本地文件」。在安装器点「浏览」，选中包含
+              MaydayAirways.exe 的文件夹。暂不支持 Demo。
+            </p>
+          </details>
+          <details>
+            <summary>可以直接覆盖旧版或其他模组吗？</summary>
+            <p>
+              请勿覆盖。已有 Extended Crew 时优先走游戏内更新。0.1.0 需要用原安装包先卸载。发现
+              MorePlayer、Mayday Unlock 或其他加载器时，先检查冲突，保留原文件。
+            </p>
+          </details>
+          <details>
+            <summary>第 5 名好友进不来怎么办？</summary>
+            <p>
+              先检查房主的人数设置，再查看游戏目录 ExtendedCrew.log 中是否有 Steam lobby seats confirmed:
+              8。记录游戏版本、实际人数及失败步骤，反馈前请遮住好友昵称和 Steam ID。
+            </p>
+          </details>
+          <details>
+            <summary>如何卸载并保留设置？</summary>
+            <p>
+              退出游戏和更新助手，打开与当前模组版本相同的安装包，双击
+              ExtendedCrew.Setup.exe，选择「卸载模组」。安装器会保留配置和备份。
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <a class="brand" href="#top"><img src="mark.svg" width="32" height="24" alt="" />Extended Crew</a
+        ><span>基于 MorePlayer 的独立社区模组，与游戏官方无隶属关系。</span
+        ><a href="@@repo@@/issues">反馈问题 </a>
+      </div>
+    </footer>
+  </body>
+</html>

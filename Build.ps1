@@ -51,7 +51,10 @@ try {
         if ((Get-FileHash -LiteralPath $file).Hash -ne $entry[2]) { throw "Dependency hash mismatch: $file" }
     }
     Expand-Archive -LiteralPath "$deps\doorstop.zip" -DestinationPath "$deps\doorstop" -Force
+    dotnet build Installer -c Release --nologo
+    if ($LASTEXITCODE) { throw 'Installer build failed.' }
     $files = [ordered]@{
+        'ExtendedCrew.Setup.exe' = 'Installer\bin\ExtendedCrew.Setup.exe'
         'payload/ExtendedCrew.Updater.exe' = 'Updater\bin\ExtendedCrew.Updater.exe'
         'payload/MaydayMods/ExtendedCrew.dll' = $dll
         'payload/MaydayModLoader.dll' = 'MaydayModLoader\bin\Release\net48\MaydayModLoader.dll'

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Release.props" />
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <OutputType>WinExe</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>ExtendedCrew.Setup</AssemblyName>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin/</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <EmbeddedResource Include="../Release.props" LogicalName="Release.props" />
+    <EmbeddedResource Include="../MorePlayer/bin/ExtendedCrew.dll" LogicalName="ExtendedCrew.dll" />
+    <EmbeddedResource Include="../Updater/bin/ExtendedCrew.Updater.exe" LogicalName="ExtendedCrew.Updater.exe" />
+    <EmbeddedResource Include="../MaydayModLoader/bin/Release/net48/MaydayModLoader.dll" LogicalName="MaydayModLoader.dll" />
+    <EmbeddedResource Include="../MaydayModLoader/doorstop_config.ini" LogicalName="doorstop_config.ini" />
+    <EmbeddedResource Include="../dist/deps/doorstop/x64/winhttp.dll" LogicalName="winhttp.dll" />
+    <EmbeddedResource Include="../dist/deps/doorstop/x64/.doorstop_version" LogicalName=".doorstop_version" />
+  </ItemGroup>
+</Project>

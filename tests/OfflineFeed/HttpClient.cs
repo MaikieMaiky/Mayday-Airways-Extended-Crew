@@ -27,7 +27,18 @@ namespace ExtendedCrew.Update
                 if (uri.AbsoluteUri == "https://api.github.com/repos/" + Feed.Repo + "/releases?per_page=30")
                 {
                     name = "releases.json";
-                    if (File.Exists(Path.Combine(feed,"limited"))) response.StatusCode = (HttpStatusCode)429;
+                    File.AppendAllText(Path.Combine(feed,"requests.txt"),"+");
+                    if (File.Exists(Path.Combine(feed,"limited")))
+                    {
+                        response.StatusCode = (HttpStatusCode)429;
+                        response.Headers.Add("Retry-After","120");
+                    }
+                    if (File.Exists(Path.Combine(feed,"exhausted")))
+                    {
+                        response.StatusCode = HttpStatusCode.Forbidden;
+                        response.Headers.Add("X-RateLimit-Remaining","0");
+                        response.Headers.Add("X-RateLimit-Reset", (DateTimeOffset.UtcNow.ToUnixTimeSeconds()+300).ToString());
+                    }
                 }
                 else if (uri.Host == "github.com" && uri.AbsolutePath.StartsWith("/" + Feed.Repo + "/releases/download/v"))
                 {

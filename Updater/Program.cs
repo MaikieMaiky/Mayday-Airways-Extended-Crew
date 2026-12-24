@@ -19,7 +19,7 @@ namespace ExtendedCrew.Update
                 (args[2] != "preview" && args[2] != "stable")) return 2;
             bool install = args[0] == "install" || args[0] == "worker";
             if (install ? args.Length != 4 || !Feed.HashFormat.IsMatch(args[3]) :
-                          args[0] != "check" || args.Length != 3) return 2;
+                          (args[0] != "check" && args[0] != "auto") || args.Length != 3) return 2;
             token = args[1];
             try
             {
@@ -43,7 +43,12 @@ namespace ExtendedCrew.Update
                 {
                     try { if (!mutex.WaitOne(0)) { State("busy"); return 1; } }
                     catch (AbandonedMutexException) { }
-                    try { return Run(args[2] == "preview",worker ? args[3] : null); }
+                    try { return Run(args[2] == "preview",worker ? args[3] : null,args[0] == "auto"); }
+                    catch (RateLimitedException limited)
+                    {
+                        SaveTime("retry", limited.RetryAt);
+                        return Limited(limited.RetryAt);
+                    }
                     finally { mutex.ReleaseMutex(); }
                 }
             }
@@ -58,9 +63,41 @@ namespace ExtendedCrew.Update
             }
         }
 
-        private static int Run(bool preview, string expected)
+        private static int Limited(long timestamp)
         {
+            State("limited", retry: DateTimeOffset.FromUnixTimeSeconds(timestamp).LocalDateTime.ToString("MM-dd HH:mm:ss"));
+            return 1;
+        }
+
+        private static long LoadTime(string key, long now, int maximum)
+        {
+            var path = Path.Combine(cache, key + ".txt");
+            if (!File.Exists(path)) return 0;
+            Install.NoLinks(path);
+            return new FileInfo(path).Length <= 24 && long.TryParse(File.ReadAllText(path),out var stamp)
+                && stamp > now && stamp <= now + maximum ? stamp : 0;
+        }
+
+        private static void SaveTime(string key, long stamp)
+        {
+            var path = Path.Combine(cache, key + ".txt");
+            var temp = Path.Combine(cache, Guid.NewGuid().ToString("N") + ".tmp");
+            File.WriteAllText(temp, stamp.ToString());
+            if (File.Exists(path)) { Install.NoLinks(path); File.Replace(temp, path, null); }
+            else File.Move(temp, path);
+        }
+
+        private static int Run(bool preview, string expected, bool automatic)
+        {
+            var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var retry = LoadTime("retry", now, 86400);
+            if (retry > 0) return Limited(retry);
+            string key = (preview ? "preview-" : "stable-") + Feed.Current;
+            if (automatic && LoadTime(key, now, 21600) > 0) { State("recent"); return 0; }
             var m = Feed.Find(preview, Install.GameHash(game), expected, out bool incompatible);
+            // Only suppress redundant startup checks. A manual request still fetches the feed.
+            if (m == null && !incompatible && expected == null) SaveTime(key, now + 21600);
+            else if (File.Exists(Path.Combine(cache, key + ".txt"))) SaveTime(key, 0);
             if (m == null) { State(incompatible ? "manual" : expected == null ? "current" : "changed"); return 0; }
             if (expected == null) { State("available",m); return 0; }
             var zip = Feed.Read(Feed.AssetUrl(m.tag, m.asset.name), Feed.Limit);
@@ -90,13 +127,13 @@ namespace ExtendedCrew.Update
             return processes.Length != 0;
         }
 
-        private static void State(string status, Manifest m = null)
+        private static void State(string status, Manifest m = null, string retry = null)
         {
             var note = Regex.Replace(m?.notes ?? "", @"[\p{C}<>]+", " ").Trim();
             if (note.Length > 150) note = note.Substring(0,147) + "...";
             var temp = Path.Combine(cache, Guid.NewGuid().ToString("N") + ".tmp");
             var final = Path.Combine(cache,"status.txt");
-            File.WriteAllLines(temp, new[] { token, status, m?.version ?? "", m?.asset.sha256 ?? "", note }, new UTF8Encoding(false));
+            File.WriteAllLines(temp, new[] { token, status, m?.version ?? "", m?.asset.sha256 ?? "", retry ?? note }, new UTF8Encoding(false));
             if (File.Exists(final)) { Install.NoLinks(final); File.Replace(temp,final,null); }
             else File.Move(temp,final);
         }
