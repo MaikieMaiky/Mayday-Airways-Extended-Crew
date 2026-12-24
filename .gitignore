@@ -29,3 +29,4 @@ ExtendedCrew-disabled-*/
 *.local.json
 .idea/
 .vscode/
+*.dpapi

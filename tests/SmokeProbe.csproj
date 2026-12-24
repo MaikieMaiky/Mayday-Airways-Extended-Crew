@@ -15,6 +15,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="UpdateTests/**/*.cs" />
     <ProjectReference Include="..\MorePlayer\MorePlayer.csproj" Private="false" />
     <Reference Include="Assembly-CSharp" HintPath="$(Managed)\Assembly-CSharp.dll" Private="false" />
     <Reference Include="Mirror" HintPath="$(Managed)\Mirror.dll" Private="false" />

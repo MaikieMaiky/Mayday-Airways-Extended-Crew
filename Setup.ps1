@@ -7,9 +7,10 @@ $ErrorActionPreference = 'Stop'
 $game = (Resolve-Path -LiteralPath $GameDir).Path
 if (!(Test-Path -LiteralPath (Join-Path $game 'MaydayAirways.exe') -PathType Leaf)) { throw 'Invalid game folder. Use -GameDir.' }
 if (Get-Process -Name MaydayAirways -ErrorAction SilentlyContinue) { throw 'Close Mayday Airways first.' }
+if (Get-Process -Name 'ExtendedCrew.Updater','ExtendedCrew.UpdateWorker' -ErrorAction SilentlyContinue) { throw 'Wait for the updater to finish first.' }
 $payload = Join-Path $PSScriptRoot 'payload'
 $plugin = 'MaydayMods\ExtendedCrew.dll'
-$files = @($plugin,'.doorstop_version','doorstop_config.ini','MaydayModLoader.dll','winhttp.dll')
+$files = @($plugin,'ExtendedCrew.Updater.exe','.doorstop_version','doorstop_config.ini','MaydayModLoader.dll','winhttp.dll')
 $mods = Join-Path $game 'MaydayMods'
 if ((Test-Path -LiteralPath $mods) -and ((Get-Item -LiteralPath $mods -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
     throw 'Linked mod directory. No changes made.'
@@ -23,7 +24,7 @@ foreach ($file in $files) {
 if ($Uninstall) {
     if (!(Test-Path -LiteralPath (Join-Path $game $plugin))) { throw 'ExtendedCrew.dll not installed.' }
     $other = @(Get-ChildItem -LiteralPath $mods -File -Filter '*.dll' -Force | Where-Object Name -ne 'ExtendedCrew.dll')
-    if ($other.Count -gt 0) { $files = @($plugin); Write-Host 'Other plugins found. Keeping shared loader.' }
+    if ($other.Count -gt 0) { $files = @($plugin,'ExtendedCrew.Updater.exe'); Write-Host 'Other plugins found. Keeping shared loader.' }
     foreach ($file in $files) {
         $target = Join-Path $game $file
         if ((Get-CrewHash $target) -ne (Get-CrewHash (Join-Path $payload $file))) {

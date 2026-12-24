@@ -2,7 +2,7 @@
 
 把《Mayday Airways》的机组扩展到 **最多 8 人，含房主**。房主可以在暂停菜单里调整人数，游戏沿用原版任务、难度和存档格式。
 
-**0.1.0 预览版**　·　Windows x64　·　Steam 正式版 1.0.4　·　Build 27206478
+**0.2.0 开发预览版**　·　Windows x64　·　Steam 正式版 1.0.4　·　Build 27206478
 
 > 已在游戏副本中通过启动和模拟成员测试。真人 8 人联机、未安装 Mod 的好友加入、语音和整趟航班仍待实测。建议先在好友房试用。
 
@@ -20,7 +20,7 @@
 
 ## 安装
 
-1. 完全退出游戏。下载本项目 **Releases** 中的 `ExtendedCrew-0.1.0-win-x64.zip`，或使用房主提供的同名安装包。GitHub 的 **Source code** 压缩包仅用于开发。
+1. 完全退出游戏。下载[本项目 Releases](https://github.com/MaikieMaiky/Mayday-Airways-Extended-Crew/releases) 中的 `ExtendedCrew-0.2.0-win-x64.zip`，或使用房主提供的同名安装包。GitHub 的 **Source code** 压缩包仅用于开发。
 2. 将 ZIP 解压到游戏目录以外的独立文件夹。保留整个文件夹，卸载时还要用到它。
 3. 在 Steam 库里右键游戏，选择 **管理 → 浏览本地文件**。复制包含 `MaydayAirways.exe` 的文件夹路径。
 4. 在解压后的文件夹里打开 PowerShell，运行下面的命令。出现 `GameDir` 提示时，粘贴上一步的文件夹路径并回车。
@@ -43,6 +43,7 @@ Mayday Airways/
 ├── MaydayAirways.exe              原有游戏程序
 ├── MaydayMods/
 │   └── ExtendedCrew.dll
+├── ExtendedCrew.Updater.exe
 ├── MaydayModLoader.dll
 ├── winhttp.dll
 ├── .doorstop_version
@@ -57,7 +58,7 @@ Mayday Airways/
 
 | 现象 | 先检查这里 |
 | --- | --- |
-| Esc 菜单没有人数设置 | 确认自己是房主并已建房。检查游戏目录的 `ExtendedCrew.log` 是否有 `READY 0.1.0`，以及 `MaydayModLoader.log` 是否有加载错误。 |
+| Esc 菜单没有人数设置 | 确认自己是房主并已建房。检查游戏目录的 `ExtendedCrew.log` 是否有 `READY 0.2.0`，以及 `MaydayModLoader.log` 是否有加载错误。 |
 | 选择了 8 人，第 5 人仍然进不来 | 在房主的 `ExtendedCrew.log` 中查找 `Steam lobby seats confirmed: 8`。如果没有，记录前后的警告。该日志仅确认大厅容量，实际连接还要经过游戏服务端。 |
 | 把上限调低后，已有玩家仍在房间 | 已加入的人会留下。人数降到上限以下后才会开放新名额。 |
 | 结算名单仍然只有 6 人 | 确认本机也安装了插件。结算数据不完整或成员身份不匹配时，会保留原版显示。 |
@@ -67,18 +68,30 @@ Mayday Airways/
 
 ## 更新与卸载
 
-**0.1.0 使用手动更新。** 退出游戏，在旧安装包解压目录中打开 PowerShell，运行下方命令并输入游戏目录。更新时，再按安装步骤使用新包。
+**从 0.1.0 升级需要手动操作一次。** 退出游戏，用 0.1.0 原安装包执行下面的卸载命令，然后安装 0.2.0。开发包仅供测试，正式发布前请勿将源码 ZIP 当作安装包。
+
+从 0.2.0 起，房主和客机均可打开 **Esc → 模组更新**。英文界面显示 **Mod updates**。
+
+1. 默认启动时检查稳定版。点击「通道」可包含预览版，点击「启动检查」可关闭自动检查。也可以随时按「检查更新」。
+2. 有兼容新版时，先看版本号和更新说明。只有点击「下载并在退出后安装」才会开始下载。关闭面板不会取消已确认的下载。
+3. 看到「已就绪」后可继续玩，在 12 小时内正常退出即可。请等待更新助手结束再启动游戏。下次打开更新面板可查看结果。
+
+检查通过 GitHub 公开接口完成，无需提供个人令牌。更新助手只请求版本和发布文件，不上传 Steam 身份、日志或存档。网络不可用或限流时可以继续玩。若要首次启动前禁用检查，在游戏根目录新建 `ExtendedCrew.update.cfg`，写入一行 `autoCheck=false`。第二行可选 `channel=preview`。
+
+更新器会校验签名、包大小和 SHA-256，自动更新只替换插件及更新助手。游戏程序集或共享加载器不匹配时请手动安装兼容包。发生异常时先看游戏根目录的 `ExtendedCrew.log`。若提示手动恢复，请完全退出游戏，在 `ExtendedCrew-Update` 最近一次备份中将 `ExtendedCrew.dll.previous` 恢复到 `MaydayMods/ExtendedCrew.dll`，将 `ExtendedCrew.Updater.exe.previous` 恢复到根目录的 `ExtendedCrew.Updater.exe`。仅恢复实际存在的备份，先保留当前文件。恢复完成后移走该目录下的 `status.txt`。
+
+**卸载**时请使用与当前已安装版本匹配的 ZIP。退出游戏并等待更新助手关闭，在安装包解压目录运行以下命令。
 
 ```powershell
 .\Setup.ps1 -Uninstall
 ```
 
-卸载会检查文件是否被改动，将匹配的文件移入游戏目录下的 `ExtendedCrew-disabled-…` 备份文件夹，保留配置和日志。如果还有其他插件使用共享加载器，只移走 `ExtendedCrew.dll`。
+卸载会检查文件是否被改动，将匹配的文件移入游戏目录下的 `ExtendedCrew-disabled-…` 备份文件夹，保留配置和日志。如果还有其他插件使用共享加载器，只移走插件和更新助手。
 
 ## 开发与计划
 
 - **本版**　支持在房间内调节人数，扩展机组界面，保留原版通信协议。
-- **下一步**　优先验证真人混合联机，建设下载页和游戏内更新。更新计划包含版本兼容检查、用户确认、退出游戏后安装和失败回退。当前插件不会联网下载更新。
+- **下一步**　验证真人混合联机与真实签名版本之间的更新流程，并建设下载页。
 
 本地构建需要 Windows、PowerShell 7、.NET SDK、.NET Framework 4.8 开发包和对应版本的 Steam 游戏。克隆仓库后在项目根目录运行以下命令，按提示输入游戏目录。
 

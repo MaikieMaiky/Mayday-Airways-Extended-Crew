@@ -55,6 +55,7 @@ namespace MorePlayer
                 var host = new GameObject("ExtendedCrew");
                 UnityEngine.Object.DontDestroyOnLoad(host);
                 host.AddComponent<MaxPlayersBehaviour>();
+                host.AddComponent<UpdatePanel>();
 
                 MaxLog.Info("READY " + typeof(MaxPlayersBootstrap).Assembly.GetName().Version.ToString(3));
             }

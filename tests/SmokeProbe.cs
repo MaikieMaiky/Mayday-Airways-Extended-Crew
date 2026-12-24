@@ -166,12 +166,23 @@ namespace Doorstop
                 layout.GetType().GetMethod("Refresh", Flags).Invoke(layout, new object[] {pause});
                 if (Read(layout, "_scroll") == null) throw new Exception("pause scroll");
                 Log("pause selector 1..8 and crew scroll PASS");
-                pause.Close();
+                // Leave it open for the real LateUpdate hook.
                 var screen = UIRoot.Instance.ScreenLayer;
                 var ht = typeof(TabPanelCrewStrip).Assembly.GetType("Mayday.UI.TabletHeader");
                 header = ht.GetMethod("Create", Flags).Invoke(null, new object[] {screen, screen, 1100f, -50f});
                 strip = (TabPanelCrewStrip)Read(header, "crew");
                 Log("created mock roster");
+            }
+            if (step == 1)
+            {
+                var updates = UnityEngine.Object.FindFirstObjectByType<MorePlayer.UpdatePanel>();
+                var button = (UIButton)Read(updates, "_open");
+                if (button == null || !button.gameObject.activeInHierarchy) throw new Exception("Missing updater UI");
+                button.onClick();
+                if (!((GameObject)Read(updates,"_panel")).activeInHierarchy) throw new Exception("Update panel");
+                Log("Update panel opened through native pause button, status " + Read(updates, "_state"));
+                ((UIButton)Read(updates, "_close")).onClick();
+                UIRoot.Instance.Pause.Close();
             }
             if (step == 1 || step == 2 || step == 3)
             {

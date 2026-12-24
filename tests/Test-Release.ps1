@@ -17,7 +17,7 @@ if (!$Local) {
     if ($LASTEXITCODE -or $m.commit -cne $head -or $target -cne $head -or
         $m.schemaVersion -ne 1 -or $m.product -cne 'ExtendedCrew' -or
         $m.version -cne $info.Version -or $m.tag -cne "v$($info.Version)" -or
-        $m.platform -cne 'win-x64' -or $m.channel -cne $info.ReleaseChannel -or
+        $m.notes -cne $info.ReleaseNotes -or $m.platform -cne 'win-x64' -or $m.channel -cne $info.ReleaseChannel -or
         $m.asset.name -cne $name -or $m.asset.sha256 -cne $sha -or
         $m.asset.bytes -ne (Get-Item $zip).Length -or $m.game.appId -ne 5460910 -or
         $m.game.steamBuild -ne [int]$info.SteamBuild -or $m.game.version -cne $info.SupportedGameVersion -or
@@ -26,7 +26,7 @@ if (!$Local) {
     }
 }
 $expected = @(
-    'payload/MaydayMods/ExtendedCrew.dll','payload/MaydayModLoader.dll',
+    'payload/MaydayMods/ExtendedCrew.dll','payload/MaydayModLoader.dll','payload/ExtendedCrew.Updater.exe',
     'payload/doorstop_config.ini','payload/.doorstop_version','payload/winhttp.dll',
     'LICENSE-UnityDoorstop.txt','UnityDoorstop-4.5.0-source.zip',
     'README.md','CHANGELOG.md','LICENSE','NOTICE.md','Setup.ps1','Release.props'
@@ -38,6 +38,7 @@ try {
     foreach ($file in $archive.Entries) {
         if ($file.Length -eq 0) { throw "Empty entry $($file.FullName)" }
         $expectedHash = switch ($file.FullName) {
+            'payload/ExtendedCrew.Updater.exe' { (Get-FileHash "$root/Updater/bin/ExtendedCrew.Updater.exe").Hash }
             'payload/MaydayMods/ExtendedCrew.dll' { (Get-FileHash "$root/MorePlayer/bin/ExtendedCrew.dll").Hash }
             'payload/MaydayModLoader.dll' { (Get-FileHash "$root/MaydayModLoader/bin/Release/net48/MaydayModLoader.dll").Hash }
             'payload/winhttp.dll' { '8C6CDBC38836DEE87E3368F5DE1994D7C0CCEBF29E4CE7ABA3C0981F9375412C' }

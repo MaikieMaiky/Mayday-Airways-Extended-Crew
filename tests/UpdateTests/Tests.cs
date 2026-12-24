@@ -1,0 +1,94 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Text;
+using System.Web.Script.Serialization;
+using ExtendedCrew.Update;
+
+class Tests
+{
+    static void Expect(bool ok, string name)
+    {
+        if (!ok) throw new Exception(name);
+        Console.WriteLine("PASS " + name);
+    }
+    static void Reject<T>(Action test, string name) where T : Exception
+    {
+        try { test(); } catch (T) { Console.WriteLine("PASS rejected " + name); return; }
+        throw new Exception("not rejected: " + name);
+    }
+
+    static void Main(string[] args)
+    {
+        var current = Feed.Current;
+        var next = new Version(current.Major,current.Minor,current.Build + 1).ToString();
+        var stable = new Release { tag_name = "v" + next };
+        var preview = new Release { tag_name = "v" + (current.Major+1) + ".0.0", prerelease = true };
+        var releases = new[] { new Release {tag_name = "v0.0.1"}, stable, preview,
+            new Release {tag_name = "v99.1.1",draft=true}, new Release {tag_name="v99.0/../other"},
+            new Release {tag_name = "v" + current} };
+        var json = new JavaScriptSerializer();
+        var listing = Encoding.UTF8.GetBytes(json.Serialize(releases));
+        Expect(Feed.Candidates(listing,false).Single().tag_name == stable.tag_name,"stable only, no downgrade or draft");
+        Expect(Feed.Candidates(listing,true).First().tag_name == preview.tag_name,"preview selection");
+        Expect(Feed.Candidates(Encoding.UTF8.GetBytes("[]"),false).Length == 0,"empty public feed");
+
+        string game = args[0];
+        if (!File.Exists(Path.Combine(game,"test-fixture.only")) || File.Exists(Path.Combine(game,"MaydayAirways.exe"))) throw new Exception("fixture only");
+        var hash = Install.GameHash(game);
+        var files = Install.Shared.Concat(new[] {Install.Helper,Install.Plugin}).ToArray();
+        var zip = new MemoryStream();
+        using (var z = new ZipArchive(zip,ZipArchiveMode.Create,true))
+            foreach (var file in files)
+            {
+                string source = Install.Shared.Contains(file) ? Path.Combine(game,file) :
+                    Path.Combine(args[1],Path.GetFileName(file));
+                using (var s = z.CreateEntry("payload/" + file).Open()) {
+                    byte[] b = File.ReadAllBytes(source); s.Write(b,0,b.Length);
+                }
+            }
+        var bytes = zip.ToArray();
+        var m = new Manifest {
+            schemaVersion = 1, product = "ExtendedCrew", platform = "win-x64",
+            tag = stable.tag_name, version = next, channel = "stable",
+            game = new Manifest.Game { appId=5460910, assemblySha256=hash,
+                version = Feed.Target.Element("SupportedGameVersion").Value, steamBuild=(int)Feed.Target.Element("SteamBuild") },
+            asset = new Manifest.Asset {name="ExtendedCrew-"+next+"-win-x64.zip",bytes=bytes.Length,sha256=Feed.Hash(bytes)}
+        };
+        using (var key = new RSACryptoServiceProvider(2048))
+        {
+            key.PersistKeyInCsp = false;
+            string pub=key.ToXmlString(false);
+            var data=Encoding.UTF8.GetBytes(json.Serialize(m));
+            var sig=key.SignData(data,HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1);
+            m=Feed.Verify(data,sig,stable,pub);
+            Expect(Feed.Compatible(m,hash),"valid signed release");
+            Expect(!Feed.Compatible(m,new string('b',64)),"game mismatch");
+            Reject<InvalidDataException>(()=>Feed.Verify(data,sig,stable,Feed.Publisher),"foreign publisher");
+            Reject<InvalidDataException>(()=>Feed.Verify(data,sig,preview,pub),"channel and tag mismatch");
+            data[0]^=1;
+            Reject<InvalidDataException>(()=>Feed.Verify(data,sig,stable,pub),"modified manifest");
+        }
+        var payload = Install.Inspect(bytes,m.asset);
+        bytes[0]^=1;
+        Reject<InvalidDataException>(()=>Install.Inspect(bytes,m.asset),"changed ZIP");
+        var bad = new MemoryStream();
+        using (var z = new ZipArchive(bad,ZipArchiveMode.Create,true)) z.CreateEntry("payload/../escape.exe");
+        Reject<InvalidDataException>(()=>Install.Inspect(bad.ToArray(),new Manifest.Asset {
+            bytes=bad.Length,sha256=Feed.Hash(bad.ToArray())}),"path traversal");
+        var old = files.ToDictionary(f=>f,f=>Feed.Hash(File.ReadAllBytes(Path.Combine(game,f))));
+        var wrong = new Dictionary<string,byte[]>(payload);
+        wrong["winhttp.dll"] = new byte[]{1};
+        Reject<NotSupportedException>(()=>Install.CheckShared(game,wrong),"different loader");
+        int calls=0;
+        Reject<IOException>(()=>Install.Apply(game,m,payload,()=>++calls==2),"game reopened between replacements");
+        Expect(files.All(f=>old[f] == Feed.Hash(File.ReadAllBytes(Path.Combine(game,f)))),"restore after interrupted swap");
+        Install.Apply(game,m,payload,()=>false);
+        Expect(files.All(f=>payload[f].SequenceEqual(File.ReadAllBytes(Path.Combine(game,f)))),"applied next plugin and helper");
+        Expect(File.ReadAllText(Path.Combine(game,"ExtendedCrew.cfg"))=="user" &&
+            File.ReadAllText(Path.Combine(game,"MaydayMods/Other.dll"))=="other","retained config and other mod");
+    }
+}

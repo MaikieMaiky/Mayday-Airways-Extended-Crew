@@ -31,7 +31,7 @@ try {
     if (!(Get-Content MorePlayer/DoorstopEntrypoint.cs -Raw).Contains('Application.version != "' + $info.SupportedGameVersion + '"')) {
         throw 'Check the runtime version gate against Release.props.'
     }
-    foreach ($project in 'MorePlayer','MaydayModLoader') {
+    foreach ($project in 'MorePlayer','MaydayModLoader','Updater') {
         dotnet build $project -c Release --nologo "-p:GameDir=$GameDir"
         if ($LASTEXITCODE) { throw "Failed to build $project" }
     }
@@ -52,6 +52,7 @@ try {
     }
     Expand-Archive -LiteralPath "$deps\doorstop.zip" -DestinationPath "$deps\doorstop" -Force
     $files = [ordered]@{
+        'payload/ExtendedCrew.Updater.exe' = 'Updater\bin\ExtendedCrew.Updater.exe'
         'payload/MaydayMods/ExtendedCrew.dll' = $dll
         'payload/MaydayModLoader.dll' = 'MaydayModLoader\bin\Release\net48\MaydayModLoader.dll'
         'payload/doorstop_config.ini' = 'MaydayModLoader\doorstop_config.ini'
@@ -91,6 +92,7 @@ try {
             channel = $info.ReleaseChannel
             tag = $tag
             commit = $commit
+            notes = $info.ReleaseNotes
             platform = 'win-x64'
             game = [ordered]@{ appId = 5460910; version = $info.SupportedGameVersion
                 steamBuild = [int]$info.SteamBuild; assemblySha256 = $info.GameAssemblySha256.ToLowerInvariant() }

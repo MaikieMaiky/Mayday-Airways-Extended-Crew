@@ -15,6 +15,7 @@
 $game = Read-Host 'Steam 游戏目录'
 .\Build.ps1 -GameDir $game
 .\tests\Test-Release.ps1 -Local
+./tests/Test-Updater.ps1 -GameDir $game
 dotnet build tests -c Release "-p:GameDir=$game"
 git diff --check
 ```
@@ -37,21 +38,26 @@ $version = ([xml](Get-Content .\Release.props -Raw)).Project.PropertyGroup.Versi
 git tag -a "v$version" -m "Extended Crew $version"
 .\Build.ps1 -GameDir $game -Release
 .\tests\Test-Release.ps1
+.\tools\Sign-Release.ps1
 ```
 
-标签已经存在时直接检出对应提交再构建。发布构建要求工作区干净，且当前提交与指定标签一致。发布前检查 `dist/` 中这一版的三个文件。仅把它们附加到同一个 GitHub Release，不上传整个 dist。预览版标成 Pre-release。
+标签已经存在时直接检出对应提交再构建。发布构建要求工作区干净，且当前提交与指定标签一致。发布前检查 `dist/` 中这一版的四个文件。仅把它们附加到同一个 GitHub Release，不上传整个 dist。预览版标成 Pre-release。
 
 | 文件 | 用途 |
 | --- | --- |
 | `ExtendedCrew-<版本>-win-x64.zip` | 玩家解压安装，内含说明、许可、第三方源码和加载文件 |
 | `ExtendedCrew-<版本>-win-x64.zip.sha256` | 手动核对传输完整性 |
-| `update.json` | 供后续下载页和更新器读取的版本清单 |
+| `update.json` | 更新器与未来下载页共用的版本清单 |
+| `update.json.sig` | 对原始 JSON 字节生成的 RSA-3072 / SHA-256 签名，勿重新排版 |
 
-## 下载页和更新器的约定
+## 签名与更新测试
 
-页面和客户端从项目自己的 GitHub Releases 读取同一份 `update.json`。清单只包含本次发布的文件名，不包含可任意指定的下载地址。仓库公开并确定地址后，再在两端绑定该仓库。当前尚无在线更新服务。
+待发布版本的维护者使用 PowerShell 7 运行 `./tools/Sign-Release.ps1`，先校验发布包再签名。公钥位于 `Updater/Publisher.xml`，随更新助手编译。签名私钥由本机 Windows 当前用户的 DPAPI 保护，存放于用户本地的 ExtendedCrewPublisher 目录。禁止提交或上传私钥。迁移机器前须单独做好密钥备份，换公钥需安排已有用户的信任迁移。通常的本地开发及测试不需要签名私钥。
 
-- 仅识别本项目的产品标识和支持的清单格式。核对标签、版本、通道、系统、游戏版本及程序集哈希。默认只向稳定版玩家推荐兼容的稳定版，预览版由用户选择。
-- 页面显示安装包版本、支持的游戏 Build、大小、更新记录和校验值。找不到兼容版本时明确提示，不提供失效按钮。
-- 游戏内先展示更新说明并征得确认。通过固定来源获取文件，验证版本、完整性以及发布者签名后，退出游戏再替换。安装器保留用户配置和其他 Mod，失败时回退。离线或检查失败时仍可正常游戏。
-- 当前 SHA-256 用于校验文件完整性。发布者签名、签名验证、回退及更新 UI 仍待开发，完成前继续手动更新。
+更新助手只访问 [本仓库的发布列表](https://github.com/MaikieMaiky/Mayday-Airways-Extended-Crew/releases) 和对应附件。默认读取最近 30 个发布项中的稳定版本，最多检查 5 个较新的候选版本。使用三段式版本号，发布项的预览标志应和清单通道一致。未提供签名的旧包不能作为自动更新目标。
+
+GitHub API 见 [发布列表](https://docs.github.com/en/rest/releases/releases) 与 [发布附件](https://docs.github.com/en/rest/releases/assets)。签名验证使用 [.NET RSA.VerifyData](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.rsa.verifydata?view=netframework-4.8.1)。
+
+本地更新测试使用临时测试密钥和下一个补丁版本的模拟包，检查错误签名、篡改、版本与通道筛选、目录穿越、替换中断与回退、配置和其他插件保留。测试目录位于 dist/test-随机编号。游戏程序集仅供本机测试，不能发布。正式发布前还要用两个真实签名版本验证线上下载、正常退出、重新启动和更新结果。
+
+本版本只支持自动替换 ExtendedCrew.dll 和 ExtendedCrew.Updater.exe。共享加载器文件必须与安装包一致，发生变化时应通过手动升级迁移。文件替换失败会尝试逆序恢复，断电或强制结束更新进程可能需要按 README 手动恢复。

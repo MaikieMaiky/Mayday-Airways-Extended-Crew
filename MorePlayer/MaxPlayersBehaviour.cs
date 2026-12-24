@@ -195,7 +195,7 @@ namespace MorePlayer
             MaxLog.Info($"pause ui built under '{colT.name}' h={h} sel={_sel != null}");
         }
 
-        private static PauseScreen GetPause(UIRoot root)
+        internal static PauseScreen GetPause(UIRoot root)
         {
             // Reading the backing field avoids constructing the screen before the game needs it.
             if (_pauseField == null)
