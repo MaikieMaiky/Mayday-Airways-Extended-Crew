@@ -41,7 +41,9 @@ git diff --check
 
 运行 `Build-Site.ps1` 生成 `dist/local/site-版本/index.html` 及完整站点 ZIP。网页的下载地址是相对路径，可以在本机、子目录和静态主机使用。只部署该站点目录，禁止上传整个 dist。仓库中的 site 目录存放模板与配图。
 
-发布构建完成后执行 `./Build-Site.ps1 -Release`。它会检查标签、清单、安装包及源码文件，然后生成 `dist/site-版本/`。GitHub Pages 可用独立的 gh-pages 分支，根目录仅存放生成的站点内容。网站直接指向单文件安装器，GitHub Release 同时保留更新器使用的 ZIP。更新站点后需实际下载一次，确认安装器可以启动。
+官网使用 Cloudflare Pages 的免费静态托管。首次部署先在目标账户创建 Pages 项目，通过 `wrangler pages project list --json` 确认实际生产域名，将完整主机名写入 `Release.props` 的 PagesHost 并同步 README 下载链接，再提交和打标签。测试用的 .invalid 域名禁止发布。已发布的客户端信任该域名，请长期保留项目和账户控制权。不要把凭据放入站点或仓库。
+
+执行 `./Build-Site.ps1 -Release` 生成 `dist/site-版本/`。使用 Wrangler 的 `pages dev` 在本地预览，用 `./tests/Test-Pages.ps1 -BaseUri http://127.0.0.1:19738/ -Release` 检查网页、下载、缓存和 404。仅上传该目录。先部署预览分支并验证，再用 `wrangler pages deploy dist/site-版本 --project-name 项目名 --branch main` 发布到生产环境。对正式 HTTPS 根地址重复 Test-Pages，核对 GitHub 和网站附件一致。当前仅有预览版，稳定通道返回空列表。未来有稳定版后，发布预览版时须同时保留最近稳定清单及对应 ZIP。
 
 ## 发布检查
 
@@ -66,7 +68,7 @@ git tag -a "v$version" -m "Extended Crew $version"
 
 ## 更新测试
 
-更新助手只访问 [本仓库的发布列表](https://github.com/MaikieMaiky/Mayday-Airways-Extended-Crew/releases) 和对应附件。默认读取最近 30 个发布项中的稳定版本，最多检查 5 个较新的候选版本。使用三段式版本号，发布项的预览标志应和清单通道一致。更新器核对 GitHub API 返回的清单和 ZIP 的文件大小及 SHA-256。附件应全部上传完毕后再公开发布。缺少摘要、同名附件重复或校验值不符时停止更新。
+更新助手先读取官网 `/updates/stable.json` 或 `/updates/preview.json`。两份索引的 releases 是清单数组，预览通道可包含稳定版。更新包地址按版本与文件名拼接，禁止官网重定向。网络失败可回退到 [GitHub Releases](https://github.com/MaikieMaiky/Mayday-Airways-Extended-Crew/releases)，最多检查最近 30 项中的 5 个较新候选版本。两个来源各自遵守重试时间，确认下载后再次检查摘要。通道、文件大小、SHA-256 或游戏版本不匹配均不得安装。清单与文件同源，哈希只能检测内容不一致，不能代替发布者签名。使用 `Test-Game.ps1 -SimulateZipFailure` 验证下载阶段回退，省略此参数时验证正常路径没有 GitHub 请求。
 
 GitHub API 见 [发布列表](https://docs.github.com/en/rest/releases/releases) 与 [发布附件](https://docs.github.com/en/rest/releases/assets)。
 

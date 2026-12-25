@@ -72,6 +72,20 @@ class Tests
         var response = Encoding.UTF8.GetBytes(json.Serialize(releases));
         var candidate = Feed.Candidates(response,false).Single();
         m = Feed.Verify(data,candidate);
+        byte[] Index(string channel, params Manifest[] releases) => Encoding.UTF8.GetBytes(json.Serialize(new Feed.Index {
+            schemaVersion=1,product="ExtendedCrew",channel=channel,releases=releases }));
+        var site = Index("stable",m);
+        Expect(Feed.SelectSite(site,false,hash,null,out _).tag == m.tag,"site stable offer");
+        Expect(Feed.SelectSite(Index("stable"),false,hash,null,out _) == null,"no stable release yet");
+        Expect(Feed.SelectSite(Index("preview",m),true,hash,m.asset.sha256,out _).tag == m.tag,"preview includes stable");
+        Reject<InvalidDataException>(()=>Feed.SelectSite(site,true,hash,null,out _),"wrong site channel");
+        Reject<InvalidDataException>(()=>Feed.SelectSite(Index("stable",m,m),false,hash,null,out _),"duplicate site release");
+        Reject<InvalidDataException>(()=>Feed.SelectSite(site,false,hash,new string('0',64),out _),"changed site digest after consent");
+        Reject<InvalidDataException>(()=>Feed.SelectSite(new byte[]{123},false,hash,null,out _),"malformed site JSON");
+        m.channel="preview";
+        Reject<InvalidDataException>(()=>Feed.SelectSite(Index("stable",m),false,hash,null,out _),"preview release on stable site");
+        Expect(Feed.SelectSite(Index("preview",m),true,hash,null,out _).tag == m.tag,"site preview offer");
+        m.channel="stable";
         Expect(Feed.Compatible(m,hash),"GitHub release with manifest and ZIP only");
         Expect(!Feed.Compatible(m,new string('b',64)),"game mismatch");
         preview.assets = stable.assets;

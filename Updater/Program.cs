@@ -92,20 +92,53 @@ namespace ExtendedCrew.Update
             else File.Move(temp, path);
         }
 
+        // Retry timestamps are per origin. In particular, a 0.3.3 GitHub cooldown
+        // must not suppress the first request to Pages after migration.
+        private static Manifest Resolve(bool preview, string actual, string expected, out bool incompatible, out byte[] zip)
+        {
+            zip = null;
+            incompatible = false;
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            long siteRetry = LoadTime("site-retry",now,86400);
+            if (siteRetry == 0)
+            {
+                try
+                {
+                    var index = Feed.Read(Feed.Site + (preview ? "preview.json" : "stable.json"), 65536);
+                    var item = Feed.SelectSite(index,preview,actual,expected,out incompatible);
+                    if (item != null && expected != null)
+                        zip = Feed.Read(Feed.Site + item.version + "/" + item.asset.name, Feed.Limit);
+                    if (item != null || expected == null) return item;
+                    // A check over GitHub may have seen a release before the site deployment.
+                }
+                catch (RateLimitedException limited)
+                {
+                    SaveTime("site-retry",limited.RetryAt);
+                }
+                catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException)
+                {
+                    // Only transport failures permit another origin. Validation failures stop here.
+                }
+            }
+            long githubRetry = LoadTime("retry",DateTimeOffset.UtcNow.ToUnixTimeSeconds(),86400);
+            if (githubRetry > 0) throw new RateLimitedException(githubRetry);
+            var backup = Feed.Find(preview,actual,expected,out incompatible);
+            if (backup != null && expected != null)
+                zip = Feed.Read(Feed.AssetUrl(backup.tag,backup.asset.name), Feed.Limit);
+            return backup;
+        }
+
         private static int Run(bool preview, string expected, bool automatic)
         {
             var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            var retry = LoadTime("retry", now, 86400);
-            if (retry > 0) return Limited(retry);
             string key = (preview ? "preview-" : "stable-") + Feed.Current;
             if (automatic && LoadTime(key, now, 21600) > 0) { State("recent"); return 0; }
-            var m = Feed.Find(preview, Install.GameHash(game), expected, out bool incompatible);
+            var m = Resolve(preview, Install.GameHash(game), expected, out bool incompatible, out var zip);
             // Only suppress redundant startup checks. A manual request still fetches the feed.
             if (m == null && !incompatible && expected == null) SaveTime(key, now + 21600);
             else if (File.Exists(Path.Combine(cache, key + ".txt"))) SaveTime(key, 0);
             if (m == null) { State(incompatible ? "manual" : expected == null ? "current" : "changed"); return 0; }
             if (expected == null) { State("available",m); return 0; }
-            var zip = Feed.Read(Feed.AssetUrl(m.tag, m.asset.name), Feed.Limit);
             var payload = Install.Inspect(zip,m.asset);
             Install.CheckShared(game,payload);
             string lease = Path.Combine(cache, "worker.lock");

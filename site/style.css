@@ -121,7 +121,7 @@ footer svg {
   z-index: -1;
   background:
     linear-gradient(90deg, #062d567d, transparent 57%),
-    url(airways.png) no-repeat center 48% / cover;
+    url(airways.webp) no-repeat center 48% / cover;
 }
 .intro {
   padding-top: clamp(62px, 6vw, 126px);
@@ -630,7 +630,7 @@ footer a:hover {
     height: 82vw;
     background:
       linear-gradient(#0176b4 0%, transparent 24%),
-      url(airways.png) right bottom/auto 100% no-repeat;
+      url(airways.webp) right bottom/auto 100% no-repeat;
   }
   .intro {
     padding: 45px 0 78vw;

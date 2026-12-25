@@ -24,7 +24,26 @@ namespace ExtendedCrew.Update
                 var feed = Path.Combine(root.FullName, "OfflineFeed");
                 string name = Path.GetFileName(uri.AbsolutePath);
                 var response = new HttpResponseMessage(HttpStatusCode.OK);
-                if (uri.AbsoluteUri == "https://api.github.com/repos/" + Feed.Repo + "/releases?per_page=30")
+                if (uri.AbsoluteUri.StartsWith(Feed.Site, StringComparison.Ordinal))
+                {
+                    File.AppendAllText(Path.Combine(feed,"site-requests.txt"),uri.AbsolutePath + Environment.NewLine);
+                    if (File.Exists(Path.Combine(feed,"site-limited")))
+                    {
+                        response.StatusCode = (HttpStatusCode)429;
+                        response.Headers.Add("Retry-After","120");
+                        response.Content = new ByteArrayContent(new byte[0]);
+                        return Task.FromResult(response);
+                    }
+                    if (name.EndsWith(".zip"))
+                    {
+                        if (File.Exists(Path.Combine(feed,"zip-offline"))) throw new HttpRequestException("download unavailable");
+                        if (uri.AbsolutePath != "/updates/" + name.Split('-')[1] + "/" + name) throw new InvalidOperationException("ZIP URL");
+                    }
+                    else if (uri.AbsolutePath != "/updates/stable.json" && uri.AbsolutePath != "/updates/preview.json")
+                        throw new InvalidOperationException("channel URL");
+                    if (!File.Exists(Path.Combine(feed,name))) throw new HttpRequestException("site unavailable");
+                }
+                else if (uri.AbsoluteUri == "https://api.github.com/repos/" + Feed.Repo + "/releases?per_page=30")
                 {
                     name = "releases.json";
                     File.AppendAllText(Path.Combine(feed,"requests.txt"),"+");

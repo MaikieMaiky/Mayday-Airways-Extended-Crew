@@ -1,11 +1,13 @@
 using System;
 using System.IO;
+using System.Diagnostics;
 using System.Linq;
 using System.Net.Http;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Web.Script.Serialization;
 using System.Xml.Linq;
 
@@ -71,6 +73,8 @@ namespace ExtendedCrew.Update
     {
         internal const string Repo = "MaikieMaiky/Mayday-Airways-Extended-Crew";
         internal const int Limit = 16 * 1024 * 1024;
+        // Each check/worker is a fresh process. Finish network I/O before the UI's 120 s deadline.
+        private static readonly Stopwatch NetworkTime = Stopwatch.StartNew();
         internal static long RetryTime(long now, double? delaySeconds, long reset)
         {
             double seconds = delaySeconds ?? (reset > now ? reset - now : 600);
@@ -78,6 +82,7 @@ namespace ExtendedCrew.Update
         }
         internal static readonly Version Current = Version.Parse(Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
         internal static readonly XElement Target = XDocument.Parse(Resource("Release.props")).Root.Element("PropertyGroup");
+        internal static readonly string Site = "https://" + Target.Element("PagesHost").Value + "/updates/";
         internal static readonly Regex HashFormat = new Regex(@"\A[0-9a-f]{64}\z");
         private static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 1024 * 1024, RecursionLimit = 24 };
 
@@ -102,7 +107,7 @@ namespace ExtendedCrew.Update
 
         internal static Release[] Candidates(byte[] json, bool preview)
         {
-            return Json.Deserialize<Release[]>(Encoding.UTF8.GetString(json))
+            return (Decode<Release[]>(json) ?? throw new InvalidDataException("GitHub releases"))
                 .Where(r => r != null && !r.draft && (preview || !r.prerelease) &&
                     r.tag_name != "v3.0.0" && ParseTag(r.tag_name) > Current)
                 .OrderByDescending(r => ParseTag(r.tag_name)).ThenBy(r => r.prerelease).ToArray();
@@ -111,16 +116,62 @@ namespace ExtendedCrew.Update
         internal static Manifest Verify(byte[] bytes, Release release)
         {
             release.CheckAsset("update.json", bytes.LongLength, Hash(bytes));
-            var m = Json.Deserialize<Manifest>(new UTF8Encoding(false, true).GetString(bytes));
+            var m = Decode<Manifest>(bytes);
+            Validate(m);
+            if (m.tag != release.tag_name || m.channel != (release.prerelease ? "preview" : "stable") ||
+                !(ParseTag(m.tag) > Current)) throw new InvalidDataException("release metadata");
+            release.CheckAsset(m.asset.name, m.asset.bytes, m.asset.sha256);
+            return m;
+        }
+
+        private static T Decode<T>(byte[] bytes)
+        {
+            try { return Json.Deserialize<T>(new UTF8Encoding(false,true).GetString(bytes)); }
+            catch (Exception e) when (e is ArgumentException || e is InvalidOperationException || e is FormatException || e is OverflowException)
+            { throw new InvalidDataException("invalid JSON", e); }
+        }
+
+        private static void Validate(Manifest m)
+        {
             if (m == null || m.schemaVersion != 1 || m.product != "ExtendedCrew" || m.platform != "win-x64" ||
-                m.tag != release.tag_name || m.tag != "v" + m.version || !(ParseTag(m.tag) > Current) ||
-                m.channel != (release.prerelease ? "preview" : "stable") ||
+                m.tag != "v" + m.version || ParseTag(m.tag) == null || m.tag == "v3.0.0" ||
+                (m.channel != "preview" && m.channel != "stable") ||
                 m.game == null || m.game.appId != 5460910 || !HashFormat.IsMatch(m.game.assemblySha256 ?? "") ||
                 m.asset == null || m.asset.name != "ExtendedCrew-" + m.version + "-win-x64.zip" ||
                 !HashFormat.IsMatch(m.asset.sha256 ?? "") || m.asset.bytes <= 0 || m.asset.bytes > Limit)
                 throw new InvalidDataException("manifest");
-            release.CheckAsset(m.asset.name, m.asset.bytes, m.asset.sha256);
-            return m;
+        }
+
+        internal sealed class Index
+        {
+            public int schemaVersion { get; set; }
+            public string product { get; set; }
+            public string channel { get; set; }
+            public Manifest[] releases { get; set; }
+        }
+
+        internal static Manifest SelectSite(byte[] bytes, bool preview, string actual, string expected, out bool incompatible)
+        {
+            incompatible = false;
+            var index = Decode<Index>(bytes);
+            if (index == null || index.schemaVersion != 1 || index.product != "ExtendedCrew" ||
+                index.channel != (preview ? "preview" : "stable") || index.releases == null || index.releases.Length > 30)
+                throw new InvalidDataException("site channel");
+            foreach (var item in index.releases)
+            {
+                Validate(item);
+                if (!preview && item.channel != "stable") throw new InvalidDataException("preview in stable feed");
+            }
+            if (index.releases.Select(m => m.tag).Distinct().Count() != index.releases.Length)
+                throw new InvalidDataException("duplicate release");
+            foreach (var item in index.releases.OrderByDescending(m => ParseTag(m.tag)))
+            {
+                if (ParseTag(item.tag) <= Current) continue;
+                if (!Compatible(item, actual)) { incompatible = true; continue; }
+                if (expected != null && expected != item.asset.sha256) throw new InvalidDataException("changed release");
+                return item;
+            }
+            return null;
         }
 
         internal static bool Compatible(Manifest m, string actual) =>
@@ -136,16 +187,21 @@ namespace ExtendedCrew.Update
         internal static byte[] Read(string url, int max)
         {
             var uri = new Uri(url);
+            bool site = url.StartsWith(Site, StringComparison.Ordinal);
             for (int i = 0; i < 4; i++)
             {
                 if (uri.Scheme != "https" || !uri.IsDefaultPort || uri.UserInfo.Length != 0 ||
-                    (uri.Host != "api.github.com" && uri.Host != "github.com" &&
-                     uri.Host != "release-assets.githubusercontent.com" && uri.Host != "objects.githubusercontent.com"))
+                    (site ? i != 0 : (uri.Host != "api.github.com" && uri.Host != "github.com" &&
+                     uri.Host != "release-assets.githubusercontent.com" && uri.Host != "objects.githubusercontent.com")))
                     throw new InvalidDataException("redirect");
+                int remainingMs = 95000 - (int)NetworkTime.ElapsedMilliseconds;
+                if (remainingMs <= 0) throw new OperationCanceledException("update timeout");
+                int budget = site ? (max == Limit ? 20000 : 9000) : 25000;
+                using (var timeout = new CancellationTokenSource(Math.Min(remainingMs,budget)))
                 using (var request = new HttpRequestMessage(HttpMethod.Get, uri))
                 {
                     request.Headers.UserAgent.ParseAdd("ExtendedCrew/" + Current);
-                    using (var response = Client.SendAsync(request).GetAwaiter().GetResult())
+                    using (var response = Client.SendAsync(request,timeout.Token).GetAwaiter().GetResult())
                     {
                         if ((int)response.StatusCode >= 300 && (int)response.StatusCode < 400 && response.Headers.Location != null)
                         {
@@ -165,6 +221,8 @@ namespace ExtendedCrew.Update
                                 (retry?.Delta ?? (retry?.Date - now))?.TotalSeconds, reset));
                         }
                         response.EnsureSuccessStatusCode();
+                        if (site && response.Content.Headers.ContentType?.MediaType == "text/html")
+                            throw new HttpRequestException("site unavailable");
                         var content = response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
                         if (content.Length > max) throw new InvalidDataException("oversize");
                         return content;

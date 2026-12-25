@@ -17,6 +17,7 @@ try {
     $dir = Join-Path $PSScriptRoot 'dist'
     $out = Join-Path $dir 'local'
     if ($Release) {
+        if ($info.PagesHost -cnotmatch '^[a-z0-9][a-z0-9-]{0,61}[a-z0-9][.]pages[.]dev$') { throw 'Confirm the production Cloudflare Pages hostname before publishing.' }
         $commit = git rev-parse --verify HEAD
         if ($LASTEXITCODE -or $commit -notmatch '^[a-f0-9]{40}$') { throw 'Release requires a Git checkout.' }
         $tagCommit = git rev-parse --verify "refs/tags/$tag^{commit}"
@@ -99,8 +100,9 @@ try {
     $setupPath = Join-Path $out $setupName
     Copy-Item -LiteralPath 'Installer\bin\ExtendedCrew.Setup.exe' -Destination $setupPath -Force
     $setupHash = (Get-FileHash -LiteralPath $setupPath).Hash.ToLowerInvariant()
-    if ($Release) {
-        # Resolve the asset within this exact release. Never embed a configurable download host.
+    if (!$Release) { $commit = 'local' }
+    # Local integration tests exercise the same manifest format as production.
+    & {
         [ordered]@{
             schemaVersion = 1
             product = 'ExtendedCrew'

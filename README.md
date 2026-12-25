@@ -2,7 +2,7 @@
 
 把《Mayday Airways》的机组扩展到 **最多 8 人，含房主**。房主可以在暂停菜单里调整人数，游戏沿用原版任务、难度和存档格式。
 
-**0.3.3 预览版**　·　Windows x64　·　Steam 正式版 1.0.4　·　Build 27206478
+**0.3.4 预览版**　·　Windows x64　·　Steam 正式版 1.0.4　·　Build 27206478
 
 > 已在独立游戏副本中用一名本地房主和 7 条模拟连接验证玩家生成、返舱、补位及座位和物品归属。真人 8 人联机、未安装 Mod 的好友加入、语音和整趟航班仍待实测。建议先在好友房试用。
 
@@ -20,7 +20,7 @@
 
 ## 安装
 
-1. 完全退出游戏。从[下载页](https://mayday-extended-crew.humaneplum512.chatgpt.site/)或 [GitHub Releases](https://github.com/MaikieMaiky/Mayday-Airways-Extended-Crew/releases) 下载单文件安装器 `ExtendedCrew-Setup-v0.3.3.exe`。GitHub 的 **Source code** 压缩包仅用于开发。
+1. 完全退出游戏。从[下载页](https://mayday-extended-crew.humaneplum512.chatgpt.site/)或 [GitHub Releases](https://github.com/MaikieMaiky/Mayday-Airways-Extended-Crew/releases) 下载单文件安装器 `ExtendedCrew-Setup-v0.3.4.exe`。GitHub 的 **Source code** 压缩包仅用于开发。
 2. 双击安装器。它会自动查找 Steam 库中的 Mayday Airways，也可以点「浏览」选择包含 `MaydayAirways.exe` 的文件夹。
 3. 点击「安装模组」并确认。安装器会自动完成文件完整性检查和冲突检查，成功后可删除安装器。
 4. 从 Steam 启动游戏。主界面和游戏内都可以打开「机组中心」，房主可以建房后在 Esc 菜单或机组中心内设置 1～8 人。
@@ -33,7 +33,7 @@
 
 | 现象 | 先检查这里 |
 | --- | --- |
-| Esc 菜单没有人数设置 | 确认自己是房主并已建房。检查游戏目录的 `ExtendedCrew.log` 是否有 `READY 0.3.3`，以及 `MaydayModLoader.log` 是否有加载错误。 |
+| Esc 菜单没有人数设置 | 确认自己是房主并已建房。检查游戏目录的 `ExtendedCrew.log` 是否有 `READY 0.3.4`，以及 `MaydayModLoader.log` 是否有加载错误。 |
 | 选择了 8 人，第 5 人仍然进不来 | 在房主的 `ExtendedCrew.log` 中查找 `Steam lobby seats confirmed: 8`。如果没有，记录前后的警告。该日志仅确认大厅容量，实际连接还要经过游戏服务端。 |
 | 把上限调低后，已有玩家仍在房间 | 已加入的人会留下。人数降到上限以下后才会开放新名额。 |
 | 结算名单仍然只有 6 人 | 确认本机也安装了插件。结算数据不完整或成员身份不匹配时，会保留原版显示。 |
@@ -43,7 +43,7 @@
 
 ## 更新与卸载
 
-**从 0.1.0 手动升级**时，请先退出游戏，在 0.1.0 原安装包中执行 `./Setup.ps1 -Uninstall`，再安装 0.3.3。0.2.0 和 0.3.1 用户请在旧版 Esc 菜单的「模组更新」中选择「含预览版」，再检查更新。0.3.2 网站预览用户也可通过预览通道升级。若曾安装过编号错误的早期测试包，请先用对应的旧安装器卸载。
+**首次升级到 0.3.4** 时，0.2.0～0.3.3 用户可在旧版更新窗口选择「含预览版」，再检查更新。旧版仍依赖 GitHub。若遇限流，可退出游戏，在 Windows「已安装的应用」卸载旧版并保留设置，再运行新版安装器。若找不到卸载项，请使用对应版本安装包中的 `Setup.ps1 -Uninstall` 并指定游戏目录。0.1.0 或早期误标版本请用对应的旧安装包卸载。
 
 从 0.3.3 起，房主和客机均可从主界面或游戏内打开 **机组中心**。英文界面显示 **Crew Center**。
 
@@ -51,11 +51,11 @@
 2. 有兼容新版时，先看版本号和更新说明。只有点击「下载并在退出后安装」才会开始下载。关闭面板不会取消已确认的下载。
 3. 看到「已就绪」后可继续玩，在 12 小时内正常退出即可。请等待更新助手结束再启动游戏。下次打开更新面板可查看结果。
 
-检查通过 GitHub 公开接口完成，无需提供个人令牌。更新助手只请求版本和发布文件，不上传 Steam 身份、日志或存档。网络不可用或限流时可以继续玩。若要首次启动前禁用检查，在游戏根目录新建 `ExtendedCrew.update.cfg`，写入一行 `autoCheck=false`。第二行可选 `channel=preview`。
+从 0.3.4 起，助手优先访问 Cloudflare Pages 官网，遇到超时、限流或文件无法访问时自动尝试 GitHub Releases。两个来源都不需要玩家提供令牌。助手只请求版本和发布文件，不上传 Steam 身份、日志或存档。若要首次启动前禁用检查，在游戏根目录新建 `ExtendedCrew.update.cfg`，写入一行 `autoCheck=false`。第二行可选 `channel=preview`。
 
 更新器自动检查下载文件的完整性。自动更新同步替换插件、更新助手与卸载程序，并刷新 Windows 版本信息。游戏程序集或共享加载器不匹配时请手动安装兼容包。发生异常时先看游戏根目录的 `ExtendedCrew.log`。若提示手动恢复，请完全退出游戏，在 `ExtendedCrew-Update` 最近一次备份中将 `ExtendedCrew.dll.previous` 恢复到 `MaydayMods/ExtendedCrew.dll`，将 `ExtendedCrew.Updater.exe.previous` 恢复到根目录的 `ExtendedCrew.Updater.exe`。如果有 `ExtendedCrew.Uninstall.exe.previous`，将其恢复到根目录的 `ExtendedCrew.Uninstall.exe`。仅恢复实际存在的备份，先保留当前文件。恢复完成后移走该目录下的 `status.txt`。
 
-上次没有发现新版时，6 小时内重复启动会跳过同一通道的检查，仍可手动检查。若 GitHub 限流，面板会显示可以重试的本地时间。在此之前手动检查也不会重复联网。
+上次没有发现新版时，6 小时内重复启动会跳过同一通道的检查，仍可手动检查。两个来源独立记录限流时间，手动检查也会跳过仍在限流的来源。网络不可用时可以继续玩。清单、通道或下载文件校验失败时停止更新。
 
 ### 卸载模组
 

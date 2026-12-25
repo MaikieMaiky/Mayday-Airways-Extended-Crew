@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([Parameter(Mandatory)][string]$GameDir, [int]$Width=1600, [int]$Height=900)
+param([Parameter(Mandatory)][string]$GameDir, [int]$Width=1600, [int]$Height=900, [switch]$SimulateZipFailure)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $game = (Resolve-Path -LiteralPath $GameDir).Path
@@ -126,7 +126,45 @@ try {
         Write-Host "PASS $case"
     }
     [IO.File]::Replace("$feed/release.full","$feed/releases.json","$feed/empty.json")
+    function Test-CrewRoute([string]$channel,[string]$expected,[bool]$github) {
+        $before=(Get-Content "$feed/requests.txt" -Raw).Length
+        $id=[guid]::NewGuid().ToString('N')
+        $p=Start-Process -FilePath "$copy/ExtendedCrew.Updater.exe" -ArgumentList "check $id $channel" -WorkingDirectory $copy -WindowStyle Hidden -Wait -PassThru
+        $lines=Get-Content $status
+        if ($p.ExitCode -or $lines[0] -ne $id -or $lines[1] -ne $expected -or
+            (Get-Content "$feed/requests.txt" -Raw).Length -ne ($before+[int]$github)) {throw "Unexpected route $channel $($lines[1])"}
+        Write-Host "PASS $channel $expected GitHub=$github"
+    }
+    $index=@{schemaVersion=1;product='ExtendedCrew';channel='stable';releases=@($manifest)}
+    $index | ConvertTo-Json -Depth 6 | Set-Content "$feed/stable.json" -Encoding utf8
+    $index.channel='preview'
+    $index | ConvertTo-Json -Depth 6 | Set-Content "$feed/preview.json" -Encoding utf8
+    Set-Content $retry ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds()+300)
+    Test-CrewRoute 'preview' 'available' $false
+    Test-CrewRoute 'stable' 'available' $false
+    Set-Content $retry '1'
+    $requests=Get-Content "$feed/requests.txt" -Raw
+    $index | ConvertTo-Json -Depth 6 | Set-Content "$feed/stable.json" -Encoding utf8
+    Test-CrewCheck 'wrong-channel' 'invalid'
+    if ($requests -ne (Get-Content "$feed/requests.txt" -Raw)) {throw 'validation triggered fallback'}
+    $index.channel='stable'
+    $index | ConvertTo-Json -Depth 6 | Set-Content "$feed/stable.json" -Encoding utf8
+    Set-Content "$feed/site-limited" 'test'
+    Set-Content $retry ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds()+300)
+    Test-CrewCheck 'both-limited' 'limited'
+    if ($requests -ne (Get-Content "$feed/requests.txt" -Raw)) {throw 'GitHub cooldown ignored'}
+    Set-Content $retry '1'
+    Test-CrewRoute 'stable' 'available' $true
+    $siteCalls=Get-Content "$feed/site-requests.txt" -Raw
+    Test-CrewRoute 'stable' 'available' $true
+    if ($siteCalls -ne (Get-Content "$feed/site-requests.txt" -Raw)) {throw 'site cooldown ignored'}
+    Rename-Item -LiteralPath "$feed/site-limited" -NewName 'site-limited.done'
+    Set-Content "$copy/ExtendedCrew-Update/site-retry.txt" '1'
+    Rename-Item -LiteralPath "$feed/stable.json" -NewName 'stable.full'
     Test-CrewCheck 'bad-redirect' 'invalid'
+    Rename-Item -LiteralPath "$feed/stable.full" -NewName 'stable.json'
+    if ($SimulateZipFailure) { Set-Content "$feed/zip-offline" 'test' }
+    $beforeMenu=(Get-Content "$feed/requests.txt" -Raw).Length
     Rename-Item -LiteralPath "$copy/ExtendedCrew.cabin-test" -NewName 'ExtendedCrew.update-test'
     Invoke-CrewProbe 'menu'
     $state='waiting'
@@ -138,6 +176,8 @@ try {
         } catch [IO.IOException] { continue }
     }
     if ($state -ne 'installed') { throw "Worker did not install ($state)." }
+    if ((Get-Content "$feed/requests.txt" -Raw).Length -ne ($beforeMenu+[int]$SimulateZipFailure.IsPresent)) { throw 'Unexpected GitHub requests during update' }
+    Write-Host "PASS game download, ZIP failover=$SimulateZipFailure"
     foreach ($file in 'ExtendedCrew.Updater.exe','MaydayMods/ExtendedCrew.dll') {
         if ((Get-FileHash "$copy/$file").Hash -ne (Get-FileHash "$work/package/payload/$file").Hash) { throw "Incorrect $file" }
     }

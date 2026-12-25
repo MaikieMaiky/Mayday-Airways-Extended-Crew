@@ -314,8 +314,8 @@ namespace MorePlayer
             if (_center == null || !_center.IsOpen) return;
             bool offer = _state == "available";
             string headline = L("检查更新","Check for updates");
-            string body = L("从 GitHub 检查适用于当前游戏的版本。下载前会征求你的确认。",
-                "Check GitHub for a compatible release. You choose whether to download it.");
+            string body = L("优先连接官网，连接失败时自动尝试 GitHub。下载前会征求你的确认。",
+                "Check the website first, then GitHub if unavailable. You choose whether to download.");
             switch (_state)
             {
                 case "removing":
@@ -345,10 +345,10 @@ namespace MorePlayer
                 case "missing": headline = L("缺少更新助手","Updater is missing"); break;
                 case "invalid": case "changed": headline = L("更新校验未通过","Update verification failed"); break;
                 case "limited":
-                    headline = L("GitHub 请求次数已达上限","GitHub rate limit reached");
+                    headline = L("更新服务暂时限流","Update service rate limited");
                     body = L("可继续游玩。请在本地时间 ","You can keep playing. Retry after ") + _notes + L(" 后再检查。"," local time.");
                     break;
-                case "offline": headline = L("暂时无法连接 GitHub","GitHub is unavailable"); break;
+                case "offline": headline = L("暂时无法连接更新服务","Update service unavailable"); break;
                 case "busy": headline = L("更新助手正在运行","Updater already running"); break;
                 case "expired": headline = L("更新已超时，请重试","Update timed out"); break;
                 case "recovery": headline = L("请手动恢复备份","Restore the backup manually");

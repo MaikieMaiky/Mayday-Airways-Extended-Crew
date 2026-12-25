@@ -1,7 +1,8 @@
 <Project>
   <PropertyGroup>
-    <Version>0.3.3</Version>
-    <ReleaseNotes>优化单文件安装器和机组中心，统一主界面与游戏内入口。 / Improve the single-file installer and Crew Center across the main menu and pause menu.</ReleaseNotes>
+    <Version>0.3.4</Version>
+    <PagesHost>extended-crew.invalid</PagesHost>
+    <ReleaseNotes>优先从官网下载更新，连接失败时自动切换到 GitHub。 / Updates use the website first, with GitHub as a fallback.</ReleaseNotes>
     <ReleaseChannel>preview</ReleaseChannel>
     <SupportedGameVersion>1.0.4</SupportedGameVersion>
     <SteamBuild>27206478</SteamBuild>

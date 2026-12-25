@@ -33,3 +33,4 @@ ExtendedCrew-disabled-*/
 *.dpapi
 output/playwright/
 .playwright-cli/
+.wrangler/

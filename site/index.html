@@ -9,6 +9,7 @@
       content="下载 Extended Crew，和朋友一起组建最多 8 人的 Mayday Airways 机组。提供 Windows 安装器、安装指引和更新说明。"
     />
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="airways.webp" as="image" type="image/webp" />
     <link rel="stylesheet" href="style.css" />
     <script defer src="main.js"></script>
   </head>
@@ -80,7 +81,7 @@
             <button type="button" data-shot="maintenance" aria-pressed="false"><strong>更新与卸载</strong>选择更新通道、检查新版或发起卸载。确认后正常退出游戏即可。</button>
           </nav>
           <figure aria-live="polite">
-            <a id="zoom" href="menu.jpg" target="_blank" rel="noopener"><img id="shot" src="menu.jpg" width="1600" height="900" alt="主菜单入口" /></a>
+            <a id="zoom" href="menu.jpg" target="_blank" rel="noopener"><img id="shot" src="menu.jpg" loading="lazy" decoding="async" width="1600" height="900" alt="主菜单入口" /></a>
             <figcaption>游戏界面实拍 · 隔离测试环境，仅展示界面层，成员为模拟连接。点击图片查看大图。</figcaption>
           </figure>
         </div>
@@ -138,10 +139,10 @@
           <div class="release">
             <h3>v@@version@@ <span>@@channel@@</span></h3>
             <p>
-              已安装 0.2.0、0.3.1 或 0.3.2？按 Esc 打开旧版的更新窗口或机组中心，选择「含预览版」，再点「检查更新」。无需重复安装。
+              已安装 0.2.0～0.3.3？在旧版更新窗口选择「含预览版」，再点「检查更新」。若 GitHub 限流，可在 Windows 已安装的应用中卸载旧版，保留设置，再运行新版安装器。
             </p>
             <p>
-              新版可从主菜单进入「机组中心」的「更新与维护」。默认只查稳定版。确认下载后，正常退出游戏，等助手安装完成再启动。
+              从「机组中心 → 更新与维护」检查新版。默认只查稳定版，开启「含预览版」即可接收测试更新。优先从官网下载，连接失败时自动尝试 GitHub。确认下载后，正常退出游戏，等助手安装完成再启动。
             </p>
           </div>
         </div>
