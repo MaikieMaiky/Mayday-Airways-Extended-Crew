@@ -100,7 +100,7 @@ namespace ExtendedCrew.Setup
                 throw;
             }
             try { Directory.Delete(folder,false); } catch (IOException) { }
-            return "安装完成。关闭安装器后可删除 ZIP 和解压文件夹。\n从 Steam 启动游戏，在好友房按 Esc 调整人数。\n卸载可在 Windows 设置 → 应用 → 已安装的应用中搜索 Extended Crew。";
+            return "安装完成。关闭窗口后可以删除安装器。\n从 Steam 启动游戏，在主界面或游戏内打开机组中心。\n卸载可在 Windows 设置 → 应用 → 已安装的应用中搜索 Extended Crew。";
         }
     }
 }

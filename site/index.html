@@ -30,7 +30,7 @@
       <div class="wrap bar">
         <a class="brand" href="#top"><img src="mark.svg" alt="" width="40" height="29" />Extended Crew</a>
         <nav aria-label="站内导航">
-          <a href="#guide">安装指南</a><a href="#update">版本更新</a><a href="#faq">常见问题</a>
+          <a href="#features">功能</a><a href="#guide">安装指南</a><a href="#update">更新与维护</a><a href="#faq">常见问题</a>
         </nav>
         <a class="source" href="@@repo@@">GitHub </a>
       </div>
@@ -48,7 +48,7 @@
           </div>
           <div class="meta">
             v@@version@@ &nbsp;·&nbsp; @@channel@@ &nbsp;·&nbsp; Windows x64<span class="size">
-              &nbsp;·&nbsp; ZIP @@size@@</span
+              &nbsp;·&nbsp; 安装器 @@size@@</span
             >
           </div>
         </div>
@@ -68,6 +68,26 @@
         </div>
         <div class="stub"><span class="barcode"></span><small>EC · @@version@@</small></div>
       </div>
+      <section class="wrap features" id="features" aria-labelledby="features-title">
+        <div class="section-head feature-heading">
+          <div>
+            <div class="index">ON BOARD</div>
+            <h2 id="features-title">把联机功能放进一个机组中心</h2>
+          </div>
+          <p>从主界面和游戏内都能打开，房间设置、更新和卸载集中管理。</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card"><span class="feature-icon">08</span><h3>最多 8 人</h3><p>房主可以选择 1～8 人。原有的暂停菜单人数快捷设置继续保留。</p></article>
+          <article class="feature-card"><span class="feature-icon">▣</span><h3>机组中心</h3><p>主界面和游戏内使用同一个入口，房间设置、更新与维护放在一个窗口。</p></article>
+          <article class="feature-card"><span class="feature-icon">↻</span><h3>退出后更新</h3><p>确认下载后继续游玩，正常退出游戏时由助手完成替换。</p></article>
+          <article class="feature-card"><span class="feature-icon">⌫</span><h3>随时卸载</h3><p>可以从机组中心、Windows 应用列表或游戏目录卸载，并选择是否保留设置。</p></article>
+        </div>
+        <div class="ui-previews" aria-label="界面预览">
+          <figure class="ui-preview preview-menu"><figcaption>主界面入口</figcaption><div class="preview-brand">MAYDAY <small>AIRWAYS</small></div><div class="preview-buttons"><b>▶　开始游戏</b><span>⚙　设置</span><strong>▣　机组中心</strong><span>⇥　退出</span></div></figure>
+          <figure class="ui-preview preview-pause"><figcaption>游戏内入口</figcaption><div class="preview-title">机长菜单 <small>人数快捷设置继续保留</small></div><div class="preview-columns"><div><span>☁　普通</span><span>🔧　故障</span><strong>▣　机组中心</strong><label>房间人数上限 <b>8</b></label></div><aside>机组<br /><i>● Maikie</i><i>● Guest 02</i><i>● Guest 03</i></aside></div></figure>
+          <figure class="ui-preview preview-center"><figcaption>统一功能窗口</figcaption><div class="preview-title">机组中心 <small>v@@version@@</small></div><div class="preview-tabs"><b>房间设置</b><span>更新与维护</span><span>帮助</span></div><label>房间人数上限 <strong>8 人</strong></label><div class="preview-actions"><b>检查更新</b><strong>卸载模组</strong></div></figure>
+        </div>
+      </section>
       <section class="wrap guide" id="guide">
         <div class="section-head">
           <div>
@@ -81,19 +101,19 @@
         </div>
         <ol id="host" class="steps">
           <li>
-            <h3>下载并解压</h3>
+            <h3>下载单文件安装器</h3>
             <p>
-              退出游戏，<a href="@@file@@" download>下载安装包</a>。右键
-              ZIP，选择「全部解压」，放在游戏目录以外。
+              退出游戏，<a href="@@file@@" download>下载 Windows 安装器</a>。得到一个
+              <code>.exe</code> 文件，不需要解压，也不需要手动核对校验值。
             </p>
           </li>
           <li>
             <h3>双击安装器</h3>
-            <p>运行 <code>ExtendedCrew.Setup.exe</code>，核对目录并安装。成功后可删除 ZIP 和解压文件夹。</p>
+            <p>运行安装器。它会自动查找 Steam 游戏目录，也可以点「浏览」选择包含 <code>MaydayAirways.exe</code> 的文件夹。</p>
           </li>
           <li>
-            <h3>开房邀请好友</h3>
-            <p>从 Steam 启动游戏，创建好友房。按 <kbd>Esc</kbd> → 房间人数上限，选择 1～8 人，包含房主。</p>
+            <h3>打开机组中心</h3>
+            <p>从主界面或游戏内打开「机组中心」。房主可以在原有位置或窗口内设置 1～8 人，更新和卸载也在这里完成。</p>
           </li>
         </ol>
         <ol id="guest" class="steps" hidden>
@@ -110,15 +130,7 @@
             <p>打开游戏，接受房主的好友邀请。人数上限由房主设置，好友端没有人数选择器。</p>
           </li>
         </ol>
-        <details class="checksum">
-          <summary>核对安装包 SHA-256</summary>
-          <p>在下载目录打开 PowerShell，运行 <code>Get-FileHash .\@@file@@</code>，将结果与下面的值比较。</p>
-          <div class="hash">
-            <code id="digest">@@sha@@</code
-            ><button id="copy" type="button" aria-live="polite">复制校验值</button>
-          </div>
-          <a href="@@file@@.sha256" download>下载校验文件</a>
-        </details>
+        <p class="trust-note">安装器和游戏内更新器会自动完成文件完整性检查。用户不需要手动比较校验值。</p>
       </section>
       <section id="update" class="updates">
         <div class="wrap">
@@ -130,11 +142,10 @@
           <div class="release">
             <h3>v@@version@@ <span>@@channel@@</span></h3>
             <p>
-              安装后可以删除下载包。支持从 Windows 设置、游戏目录或游戏内卸载。更新时会同步升级卸载程序。
+              安装器完成后可以删除下载文件。支持从 Windows 设置、游戏目录或机组中心卸载。更新时会同步升级卸载程序。
             </p>
             <p>
-              按 <kbd>Esc</kbd> → 模组更新 →
-              检查更新。默认只查稳定版。要接收预览版，请把通道切换到「含预览版」。确认下载后，正常退出游戏，等助手安装完成再启动。
+              从主界面或游戏内打开「机组中心」→「更新与维护」→「检查更新」。默认只查稳定版。要接收预览版，请把通道切换到「含预览版」。确认下载后，正常退出游戏，等助手安装完成再启动。
             </p>
           </div>
         </div>
@@ -173,7 +184,7 @@
               <code>ExtendedCrew.Uninstall.exe</code>。默认保留设置，无需安装包。
             </p>
             <p>
-              游戏内按 Esc → 模组更新 → 退出后卸载。在弹出的窗口确认后正常退出游戏。等待期间可以取消。
+              游戏内打开「机组中心」→「更新与维护」→「退出后卸载」。在弹出的窗口确认后正常退出游戏。等待期间可以取消。
               取消勾选「保留房间人数和更新设置」会把设置移入备份，重装后使用默认值。
             </p>
           </details>

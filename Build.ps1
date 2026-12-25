@@ -93,6 +93,12 @@ try {
     Move-Item -LiteralPath $new -Destination $zip -Force
     $hash = (Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant()
     "$hash  $name" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
+    # The ZIP remains the updater payload. End users receive the self-contained
+    # installer directly, so they never need to unpack a release archive.
+    $setupName = "ExtendedCrew-Setup-v$version.exe"
+    $setupPath = Join-Path $out $setupName
+    Copy-Item -LiteralPath 'Installer\bin\ExtendedCrew.Setup.exe' -Destination $setupPath -Force
+    $setupHash = (Get-FileHash -LiteralPath $setupPath).Hash.ToLowerInvariant()
     if ($Release) {
         # Resolve the asset within this exact release. Never embed a configurable download host.
         [ordered]@{
@@ -107,7 +113,9 @@ try {
             game = [ordered]@{ appId = 5460910; version = $info.SupportedGameVersion
                 steamBuild = [int]$info.SteamBuild; assemblySha256 = $info.GameAssemblySha256.ToLowerInvariant() }
             asset = [ordered]@{ name = $name; bytes = (Get-Item $zip).Length; sha256 = $hash }
+            installer = [ordered]@{ name = $setupName; bytes = (Get-Item $setupPath).Length; sha256 = $setupHash }
         } | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $out 'update.json') -Encoding utf8
     }
     Write-Host "$zip  $hash"
+    Write-Host "$setupPath  $setupHash"
 } finally { Pop-Location }

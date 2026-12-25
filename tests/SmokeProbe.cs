@@ -175,6 +175,11 @@ namespace Doorstop
                     throw new Exception("no UI");
                 }
                 Log("menu " + Application.version);
+                var initialUpdates = UnityEngine.Object.FindFirstObjectByType<MorePlayer.UpdatePanel>();
+                var initialMainButton = (UIButton)Read(initialUpdates, "_menuOpen");
+                if (initialMainButton == null || !initialMainButton.gameObject.activeInHierarchy)
+                    throw new Exception("Main menu Crew Center entry is not active");
+                Log("PASS active main menu Crew Center entry");
                 if (File.Exists("ExtendedCrew.restart-test") && !File.ReadAllText("ExtendedCrew.cfg").Contains("keep comment"))
                     throw new Exception("startup rewrote config");
                 TestCapacity();
@@ -203,7 +208,7 @@ namespace Doorstop
                 var pause = UIRoot.Instance.Pause;
                 pause.Open();
                 var driver = UnityEngine.Object.FindFirstObjectByType<MorePlayer.MaxPlayersBehaviour>();
-                driver.GetType().GetMethod("Build", Flags).Invoke(driver, new object[] {pause});
+                driver.GetType().GetMethod("Build", Flags).Invoke(driver, new object[] { pause });
                 var selector = (UISelector)Read(driver, "_sel");
                 var opts = (IList)Read(selector, "options");
                 if (opts.Count != 8 || selector.Index != 7 || selector.wrap)
@@ -222,14 +227,20 @@ namespace Doorstop
             if (step == 1)
             {
                 var updates = UnityEngine.Object.FindFirstObjectByType<MorePlayer.UpdatePanel>();
-                var button = (UIButton)Read(updates, "_open");
+                var button = (UIButton)Read(updates, "_pauseOpen");
                 if (button == null || !button.gameObject.activeInHierarchy) throw new Exception("Missing updater UI");
+                var mainButton = (UIButton)Read(updates, "_menuOpen");
+                if (mainButton == null) throw new Exception("Missing main menu Crew Center entry");
                 button.onClick();
                 if (!((GameObject)Read(updates,"_panel")).activeInHierarchy) throw new Exception("Update panel");
                 var remove=(UIButton)Read(updates,"_remove");
                 if (remove==null || !remove.gameObject.activeInHierarchy) throw new Exception("Missing uninstall button");
+                var centerLimit = (UISelector)Read(updates, "_limit");
+                if (centerLimit == null || centerLimit.Index != 7 || centerLimit.Count != 8)
+                    throw new Exception("Missing Crew Center player limit selector");
                 Log("Update panel opened through native pause button, status " + Read(updates, "_state"));
                 Log("PASS in-game uninstall button");
+                Log("PASS main menu Crew Center entry");
                 if (File.Exists("ExtendedCrew.restart-test"))
                 {
                     remove.onClick();

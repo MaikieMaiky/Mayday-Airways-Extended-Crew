@@ -41,7 +41,7 @@ git diff --check
 
 运行 `Build-Site.ps1` 生成 `dist/local/site-版本/index.html` 及完整站点 ZIP。网页的下载地址是相对路径，可以在本机、子目录和静态主机使用。只部署该站点目录，禁止上传整个 dist。仓库中的 site 目录存放模板与配图。
 
-发布构建完成后执行 `./Build-Site.ps1 -Release`。它会检查标签、清单、安装包及源码文件，然后生成 `dist/site-版本/`。GitHub Pages 可用独立的 gh-pages 分支，根目录仅存放生成的站点内容。站点 ZIP 和玩家安装包是两个独立文件，GitHub Release 使用下面列出的三份附件。更新站点后需实际下载一次，核对网页 SHA-256 和 Release 附件一致。
+发布构建完成后执行 `./Build-Site.ps1 -Release`。它会检查标签、清单、安装包及源码文件，然后生成 `dist/site-版本/`。GitHub Pages 可用独立的 gh-pages 分支，根目录仅存放生成的站点内容。网站直接指向单文件安装器，GitHub Release 同时保留更新器使用的 ZIP。更新站点后需实际下载一次，确认安装器可以启动。
 
 ## 发布检查
 
@@ -58,8 +58,9 @@ git tag -a "v$version" -m "Extended Crew $version"
 
 | 文件 | 用途 |
 | --- | --- |
-| `ExtendedCrew-<版本>-win-x64.zip` | 玩家解压安装，内含说明、许可、第三方源码和加载文件 |
-| `ExtendedCrew-<版本>-win-x64.zip.sha256` | 手动核对传输完整性 |
+| `ExtendedCrew-Setup-v<版本>.exe` | 面向普通用户的单文件安装器 |
+| `ExtendedCrew-<版本>-win-x64.zip` | 游戏内更新器使用的发布载荷，保留给维护和兼容迁移 |
+| `ExtendedCrew-<版本>-win-x64.zip.sha256` | 构建和发布流程的内部校验文件 |
 | `update.json` | 更新器与未来下载页共用的版本清单 |
 
 ## 更新测试

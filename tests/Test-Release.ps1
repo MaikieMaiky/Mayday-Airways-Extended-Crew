@@ -8,6 +8,10 @@ $dir = Join-Path $root 'dist'
 if ($Local) { $dir = Join-Path $dir 'local' }
 $name = "ExtendedCrew-$($info.Version)-win-x64.zip"
 $zip = Join-Path $dir $name
+$setupName = "ExtendedCrew-Setup-v$($info.Version).exe"
+$setup = Join-Path $dir $setupName
+if (!(Test-Path -LiteralPath $setup)) { throw "Missing direct installer $setupName" }
+$setupHash = (Get-FileHash $setup).Hash.ToLowerInvariant()
 $sha = (Get-FileHash $zip).Hash.ToLowerInvariant()
 if ((Get-Content "$zip.sha256" -Raw).Trim() -cne "$sha  $name") { throw 'Incorrect checksum file.' }
 if (!$Local) {
@@ -20,6 +24,8 @@ if (!$Local) {
         $m.notes -cne $info.ReleaseNotes -or $m.platform -cne 'win-x64' -or $m.channel -cne $info.ReleaseChannel -or
         $m.asset.name -cne $name -or $m.asset.sha256 -cne $sha -or
         $m.asset.bytes -ne (Get-Item $zip).Length -or $m.game.appId -ne 5460910 -or
+        $m.installer.name -cne $setupName -or $m.installer.sha256 -cne $setupHash -or
+        $m.installer.bytes -ne (Get-Item $setup).Length -or
         $m.game.steamBuild -ne [int]$info.SteamBuild -or $m.game.version -cne $info.SupportedGameVersion -or
         $m.game.assemblySha256 -ne $info.GameAssemblySha256) {
         throw 'Release metadata mismatch.'
@@ -33,6 +39,9 @@ $expected = @(
 )
 foreach ($binary in 'Installer/bin/ExtendedCrew.Setup.exe','Updater/bin/ExtendedCrew.Updater.exe','MorePlayer/bin/ExtendedCrew.dll') {
     if ([Reflection.AssemblyName]::GetAssemblyName("$root/$binary").Version.ToString(3) -ne $info.Version) {throw "Wrong version $binary"}
+}
+if ((Get-FileHash $setup).Hash -ne (Get-FileHash "$root/Installer/bin/ExtendedCrew.Setup.exe").Hash) {
+    throw 'Direct installer differs from the built installer.'
 }
 $archive = [IO.Compression.ZipFile]::OpenRead($zip)
 try {

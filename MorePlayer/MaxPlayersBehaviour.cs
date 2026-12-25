@@ -204,7 +204,7 @@ namespace MorePlayer
             return _pauseField == null ? null : _pauseField.GetValue(root) as PauseScreen;
         }
 
-        private static UIButton GetInvite(PauseScreen pause)
+        internal static UIButton GetInvite(PauseScreen pause)
         {
             if (_inviteField == null)
                 _inviteField = typeof(PauseScreen).GetField(

@@ -8,18 +8,3 @@ for (const button of buttons) {
     }
   });
 }
-const copy = document.getElementById("copy");
-copy.addEventListener("click", async () => {
-  const digest = document.getElementById("digest");
-  try {
-    await navigator.clipboard.writeText(digest.textContent);
-    copy.textContent = "已复制";
-  } catch {
-    const range = document.createRange();
-    range.selectNodeContents(digest);
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    copy.textContent = "请手动复制";
-  }
-});

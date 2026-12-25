@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <Version>0.3.1</Version>
-    <ReleaseNotes>新增独立卸载程序、Windows 设置入口和游戏内卸载。安装后可删除下载包。 / Uninstall via Windows, the game folder or the pause menu.</ReleaseNotes>
+    <ReleaseNotes>提供单文件安装器、统一机组中心、游戏内更新与卸载入口。安装后可删除安装器。 / Single-file installer and Crew Center for room settings, updates and uninstall.</ReleaseNotes>
     <ReleaseChannel>preview</ReleaseChannel>
     <SupportedGameVersion>1.0.4</SupportedGameVersion>
     <SteamBuild>27206478</SteamBuild>

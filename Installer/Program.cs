@@ -34,8 +34,8 @@ namespace ExtendedCrew.Setup
             foreach (var height in new[]{54,36,46,0,48}) layout.RowStyles.Add(new RowStyle(height == 0 ? SizeType.Percent : SizeType.Absolute, height == 0 ? 100 : height));
             Controls.Add(layout);
             void Row(Control c,int i) { layout.Controls.Add(c,0,i); layout.SetColumnSpan(c,2); }
-            Row(new Label { Text="Extended Crew  /  8 人机组", Font=new Font(Font.FontFamily,18,FontStyle.Bold), Dock=DockStyle.Fill },0);
-            Row(new Label { Text="选择 Mayday Airways 游戏目录     ·     Steam Build " + Package.Build, Dock=DockStyle.Fill },1);
+            Row(new Label { Text="Extended Crew  /  机组中心", Font=new Font(Font.FontFamily,18,FontStyle.Bold), Dock=DockStyle.Fill },0);
+            Row(new Label { Text="自动查找 Mayday Airways 游戏目录     ·     Steam Build " + Package.Build, Dock=DockStyle.Fill },1);
             layout.Controls.Add(path,0,2);
             layout.Controls.Add(ButtonFor("浏览…",(s,e) => {
                 using (var picker=new FolderBrowserDialog { Description="选择包含 MaydayAirways.exe 的目录", ShowNewFolderButton=false })
@@ -46,8 +46,8 @@ namespace ExtendedCrew.Setup
             Row(actions,4);
             var install=ButtonFor("安装模组",(s,e)=>Run(false),true);
             var remove=ButtonFor("卸载模组",(s,e)=>Run(true));
-            actions.Controls.AddRange(new Control[]{install,remove,ButtonFor("检查目录",(s,e)=>Check())});
-            path.TextChanged += (s,e)=>{ result.Text="点击检查目录，确认游戏版本与文件状态。"; };
+            actions.Controls.AddRange(new Control[]{install,remove,ButtonFor("重新检测",(s,e)=>Check())});
+            path.TextChanged += (s,e)=>{ result.Text="安装器会在开始安装前自动检查游戏版本和文件状态。"; };
             try { path.Text=Package.FindSteam(); Check(); } catch (Exception e) { result.Text=e.Message; }
         }
         string Game => path.Text.Trim().Trim('"');
