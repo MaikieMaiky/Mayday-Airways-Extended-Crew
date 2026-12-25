@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([Parameter(Mandatory)][string]$GameDir)
+param([Parameter(Mandatory)][string]$GameDir, [int]$Width=1600, [int]$Height=900)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $game = (Resolve-Path -LiteralPath $GameDir).Path
@@ -24,7 +24,7 @@ function Invoke-CrewProbe([string]$name) {
     $before = @(Get-CrewProfileState)
     Set-Content -LiteralPath "$copy/probe.log" -Value '' -Encoding utf8
     Set-Content -LiteralPath "$copy/ExtendedCrew.log" -Value '' -Encoding utf8
-    $p = Start-Process -FilePath "$copy/MaydayAirways.exe" -ArgumentList "-silent-crashes -logFile $name.log" -WorkingDirectory $copy -WindowStyle Hidden -PassThru
+    $p = Start-Process -FilePath "$copy/MaydayAirways.exe" -ArgumentList "-silent-crashes -screen-fullscreen 0 -screen-width $Width -screen-height $Height -logFile $name.log" -WorkingDirectory $copy -WindowStyle Hidden -PassThru
     if ($name -eq 'restart') {
         for ($i=0;$i -lt 200 -and !$p.HasExited;$i++) {
             $dialog=Get-Process -Name ExtendedCrew.Uninstall -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Join-Path $copy 'ExtendedCrew.Uninstall.exe') -and $_.MainWindowHandle -ne 0 }
@@ -129,8 +129,15 @@ try {
     Test-CrewCheck 'bad-redirect' 'invalid'
     Rename-Item -LiteralPath "$copy/ExtendedCrew.cabin-test" -NewName 'ExtendedCrew.update-test'
     Invoke-CrewProbe 'menu'
-    for ($i=0; $i -lt 40 -and (Get-Content $status)[1] -eq 'waiting'; $i++) { Start-Sleep -Milliseconds 250 }
-    if ((Get-Content $status)[1] -ne 'installed') { throw 'Worker did not install.' }
+    $state='waiting'
+    for ($i=0; $i -lt 40 -and $state -eq 'waiting'; $i++) {
+        Start-Sleep -Milliseconds 250
+        try {
+            $reader = [IO.StreamReader]::new([IO.File]::Open($status,'Open','Read','ReadWrite, Delete'))
+            try { $null=$reader.ReadLine(); $state=$reader.ReadLine() } finally { $reader.Dispose() }
+        } catch [IO.IOException] { continue }
+    }
+    if ($state -ne 'installed') { throw "Worker did not install ($state)." }
     foreach ($file in 'ExtendedCrew.Updater.exe','MaydayMods/ExtendedCrew.dll') {
         if ((Get-FileHash "$copy/$file").Hash -ne (Get-FileHash "$work/package/payload/$file").Hash) { throw "Incorrect $file" }
     }

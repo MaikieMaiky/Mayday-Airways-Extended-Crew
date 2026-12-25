@@ -14,6 +14,10 @@
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
     <EmbeddedResource Include="../Release.props" LogicalName="Release.props" />
+    <EmbeddedResource Include="../LICENSE" LogicalName="LICENSE" />
+    <EmbeddedResource Include="../NOTICE.md" LogicalName="NOTICE.md" />
+    <EmbeddedResource Include="../MaydayModLoader/LICENSE-UnityDoorstop.txt" LogicalName="LICENSE-UnityDoorstop.txt" />
+    <EmbeddedResource Include="../dist/deps/UnityDoorstop-4.5.0-source.zip" LogicalName="UnityDoorstop-4.5.0-source.zip" />
     <EmbeddedResource Include="../MorePlayer/bin/ExtendedCrew.dll" LogicalName="ExtendedCrew.dll" />
     <EmbeddedResource Include="../Updater/bin/ExtendedCrew.Updater.exe" LogicalName="ExtendedCrew.Updater.exe" />
     <EmbeddedResource Include="../MaydayModLoader/release-1.0.0/MaydayModLoader.dll" LogicalName="MaydayModLoader.dll" />

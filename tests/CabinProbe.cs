@@ -4,6 +4,7 @@ using System.Reflection;
 using Mayday;
 using Mayday.Airport;
 using Mayday.Net;
+using Mayday.UI;
 using Mayday.Save;
 using Mirror;
 using UnityEngine;
@@ -22,8 +23,70 @@ namespace Doorstop
         }
 
         private const BindingFlags Flags = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        private int step;
-        private float next = 4;
+        private int step = -3;
+        private static T Field<T>(object o, string name) => (T)o.GetType().GetField(name,Flags).GetValue(o);
+        private static MorePlayer.UpdatePanel Updates => UnityEngine.Object.FindFirstObjectByType<MorePlayer.UpdatePanel>();
+        private void Capture(string name) => StartCoroutine(CaptureFrame(name));
+        private System.Collections.IEnumerator CaptureFrame(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            var target = RenderTexture.GetTemporary(Screen.width,Screen.height,24,RenderTextureFormat.ARGB32);
+            var previous = RenderTexture.active;
+            var frame = new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+            var layer = name == "maintenance" || name == "room" ? UIRoot.Instance.PopupLayer : UIRoot.Instance.ScreenLayer;
+            var canvas = layer.GetComponentInParent<Canvas>().rootCanvas;
+            var mode = canvas.renderMode;
+            var oldCamera = canvas.worldCamera;
+            var camera = new GameObject("Offline UI capture").AddComponent<Camera>();
+            camera.enabled = false;
+            camera.orthographic = true;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(.09f,.18f,.26f);
+            camera.cullingMask = 1 << layer.gameObject.layer;
+            camera.targetTexture = target;
+            try
+            {
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = camera;
+                Canvas.ForceUpdateCanvases();
+                camera.Render();
+                RenderTexture.active = target;
+                frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
+                frame.Apply();
+                File.WriteAllBytes(Path.Combine(Application.dataPath,name+".jpg"),frame.EncodeToJPG(91));
+            }
+            finally
+            {
+                canvas.worldCamera = oldCamera;
+                canvas.renderMode = mode;
+                camera.targetTexture = null;
+                Destroy(camera.gameObject);
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+                Destroy(frame);
+            }
+        }
+
+        private static Rect Bounds(RectTransform rt)
+        {
+            Vector3[] corners = new Vector3[4];
+            rt.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x,corners[0].y,corners[2].x,corners[2].y);
+        }
+
+        private static void CheckEntry(string field, RectTransform neighbor)
+        {
+            var button = Field<UIButton>(Updates,field);
+            var box = Bounds((RectTransform)button.transform);
+            Log($"{field} {box} neighbor {Bounds(neighbor)} at {Screen.width}x{Screen.height}");
+            Require(!box.Overlaps(Bounds(neighbor)) && box.xMin >= 0 && box.xMax <= Screen.width &&
+                box.yMin >= 0 && box.yMax <= Screen.height && box.height > 10, "entry bounds");
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+            events.RaycastAll(new UnityEngine.EventSystems.PointerEventData(events){position=box.center}, hits);
+            Require(hits.Count > 0 && hits[0].gameObject.GetComponentInParent<UIButton>() == button, "entry hit test " + field);
+        }
+        private float next = 9;
         private static void Log(string text) => File.AppendAllText("probe.log", text + Environment.NewLine);
         private static void Require(bool ok, string text)
         {
@@ -137,8 +200,30 @@ namespace Doorstop
         private int serial;
         private void Check()
         {
+            if (step == -3)
+            {
+                var top = UIRoot.Instance.TopScreen;
+                if (top is DiscordInviteScreen) top.CloseInstant();
+                step++;
+                return;
+            }
+            if (step == -2)
+            {
+                Field<UIText>(UIRoot.Instance.Menu,"steamLine").gameObject.SetActive(false);
+                CheckEntry("_menuOpen",Field<RectTransform>(Updates,"_settings"));
+                Capture("menu");
+                step++;
+                return;
+            }
+            if (step == -1)
+            {
+                Field<UIButton>(Updates,"_menuOpen").onClick();
+                step++;
+                return;
+            }
             if (step == 0)
             {
+                Field<UIScreen>(Updates,"_center").CloseInstant();
                 Isolate();
                 NetSession.Instance.HostSolo();
                 step++;
@@ -273,6 +358,54 @@ namespace Doorstop
                     Log("PASS permanent obstruction keeps original spawn");
                     Return();
                     break;
+                case 32:
+                    foreach (var avatar in UIRoot.Instance.Pause.GetComponentsInChildren<RectTransform>())
+                        if (avatar.name == "Avatar" && avatar.parent.name == "Member")
+                            avatar.gameObject.AddComponent<CanvasGroup>().alpha = 0;
+                    CheckEntry("_pauseOpen",(RectTransform)Field<UIButton>(Updates,"_pauseOpen").transform.parent);
+                    Capture("pause");
+                    break;
+                case 33:
+                    Field<UIButton>(Updates,"_pauseOpen").onClick();
+                    Field<UIButton>(Field<UIScreen>(Updates,"_center"),"_room").onClick();
+                    break;
+                case 34:
+                    Capture("room");
+                    break;
+                case 35:
+                    var limit = Field<UISelector>(Field<UIScreen>(Updates,"_center"),"_limit");
+                    Require(limit.gameObject.activeInHierarchy && limit.Index == 7 && !limit.wrap,"room selector");
+                    limit.Step(-1);
+                    Verify(8,7);
+                    Field<UIScreen>(Updates,"_center").Back();
+                    break;
+                case 36:
+                    var quick = Field<UISelector>(UnityEngine.Object.FindFirstObjectByType<MorePlayer.MaxPlayersBehaviour>(),"_sel");
+                    Require(quick.Index == 6 && quick.gameObject.activeInHierarchy,"quick sync");
+                    quick.Step(1);
+                    Verify(8);
+                    Field<UIButton>(Updates,"_pauseOpen").onClick();
+                    break;
+                case 37:
+                    var screen = Field<UIScreen>(Updates,"_center");
+                    Field<UIButton>(screen,"_room").onClick();
+                    Require(Field<UISelector>(screen,"_limit").Index == 7,"room sync");
+                    Field<UIButton>(screen,"_maintenance").onClick();
+                    Field<UIButton>(screen,"_automatic").onClick();
+                    Field<UIButton>(screen,"_channel").onClick();
+                    Require(Field<string>(Updates,"_state") == "idle" && Field<bool>(Updates,"_preview"), "maintenance controls");
+                    Log("PASS bidirectional 8-7-8 and back");
+                    break;
+                case 38:
+                    Capture("maintenance");
+                    break;
+                case 39:
+                    Field<UIButton>(Field<UIScreen>(Updates,"_center"),"_channel").onClick();
+                    Field<UIButton>(Field<UIScreen>(Updates,"_center"),"_automatic").onClick();
+                    Log("PASS");
+                    enabled = false;
+                    Application.Quit();
+                    break;
                 default:
                     Verify(8);
                     if (step < 31)
@@ -284,9 +417,8 @@ namespace Doorstop
                     }
                     Report();
                     Log("PASS eight consecutive replacements");
-                    Log("PASS");
-                    enabled = false;
-                    Application.Quit();
+                    At(0).DisplayName = "Captain";
+                    UIRoot.Instance.Pause.Open();
                     break;
             }
             step++;

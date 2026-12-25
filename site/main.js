@@ -8,3 +8,13 @@ for (const button of buttons) {
     }
   });
 }
+const shots = document.querySelectorAll("[data-shot]");
+const image = document.getElementById("shot");
+for (const button of shots) {
+  button.addEventListener("click", () => {
+    for (const item of shots) item.setAttribute("aria-pressed", String(item === button));
+    image.src = button.dataset.shot + ".jpg";
+    image.alt = button.querySelector("strong").textContent;
+    document.getElementById("zoom").href = image.src;
+  });
+}

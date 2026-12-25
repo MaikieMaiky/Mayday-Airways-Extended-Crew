@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
-    <Version>0.3.1</Version>
-    <ReleaseNotes>提供单文件安装器、统一机组中心、游戏内更新与卸载入口。安装后可删除安装器。 / Single-file installer and Crew Center for room settings, updates and uninstall.</ReleaseNotes>
+    <Version>0.3.3</Version>
+    <ReleaseNotes>优化单文件安装器和机组中心，统一主界面与游戏内入口。 / Improve the single-file installer and Crew Center across the main menu and pause menu.</ReleaseNotes>
     <ReleaseChannel>preview</ReleaseChannel>
     <SupportedGameVersion>1.0.4</SupportedGameVersion>
     <SteamBuild>27206478</SteamBuild>

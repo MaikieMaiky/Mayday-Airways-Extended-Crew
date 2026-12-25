@@ -5,8 +5,16 @@ $root=Split-Path $PSScriptRoot
 $v=([xml](Get-Content "$root/Release.props" -Raw -Encoding utf8)).Project.PropertyGroup.Version
 $dir=Join-Path $root ('dist/installer-'+[guid]::NewGuid().ToString('N'))
 Expand-Archive -LiteralPath "$root/dist/local/ExtendedCrew-$v-win-x64.zip" -DestinationPath "$dir/package"
-$assembly=[Reflection.Assembly]::Load([IO.File]::ReadAllBytes("$dir/package/ExtendedCrew.Setup.exe"))
+$assembly=[Reflection.Assembly]::Load([IO.File]::ReadAllBytes("$root/dist/local/ExtendedCrew-Setup-v$v.exe"))
 $type=$assembly.GetType('ExtendedCrew.Setup.Package',$true)
+foreach ($name in 'LICENSE','NOTICE.md','LICENSE-UnityDoorstop.txt','UnityDoorstop-4.5.0-source.zip') {
+    $stream=$assembly.GetManifestResourceStream($name)
+    if (!$stream) { throw "Missing embedded $name" }
+    try {
+        if ((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash -LiteralPath "$dir/package/$name").Hash) { throw "Wrong embedded $name" }
+    } finally { $stream.Dispose() }
+}
+Write-Host 'PASS standalone installer includes licenses, notices and loader source'
 $flags=[Reflection.BindingFlags]'Static,NonPublic'
 function Invoke-CrewInstaller([string]$method,[object[]]$values) {
     $type.GetMethod($method,$flags).Invoke($null,$values)

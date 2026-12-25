@@ -46,16 +46,42 @@ namespace ExtendedCrew.Setup
             Row(actions,4);
             var install=ButtonFor("安装模组",(s,e)=>Run(false),true);
             var remove=ButtonFor("卸载模组",(s,e)=>Run(true));
-            actions.Controls.AddRange(new Control[]{install,remove,ButtonFor("重新检测",(s,e)=>Check())});
+            actions.Controls.AddRange(new Control[]{install,remove,ButtonFor("重新检测",(s,e)=>Check()),
+                ButtonFor("许可与源码",(s,e)=>ExportLicenses())});
             path.TextChanged += (s,e)=>{ result.Text="安装器会在开始安装前自动检查游戏版本和文件状态。"; };
             try { path.Text=Package.FindSteam(); Check(); } catch (Exception e) { result.Text=e.Message; }
         }
         string Game => path.Text.Trim().Trim('"');
+        void ExportLicenses()
+        {
+            using (var picker = new FolderBrowserDialog { Description="保存模组许可和 Unity Doorstop 源码" })
+            {
+                if (picker.ShowDialog(this)!=DialogResult.OK) return;
+                try
+                {
+                    var folder = Directory.CreateDirectory(Path.Combine(picker.SelectedPath,"ExtendedCrew-Licenses"));
+                    foreach (string file in new[]{"LICENSE","NOTICE.md","LICENSE-UnityDoorstop.txt","UnityDoorstop-4.5.0-source.zip"})
+                    {
+                        var data = Package.Bytes(file);
+                        using (var output = new FileStream(Path.Combine(folder.FullName,file),FileMode.CreateNew))
+                            output.Write(data,0,data.Length);
+                    }
+                    result.Text="已保存到 " + folder.FullName;
+                }
+                catch (Exception e) { result.Text=e.Message; }
+            }
+        }
         void Check()
         {
             try
             {
+                if (Game.Length == 0) { result.Text="未自动找到游戏。请点「浏览」，选择包含 MaydayAirways.exe 的文件夹。"; return; }
                 bool present=File.Exists(Path.Combine(Game,Package.Plugin));
+                if (present && System.Reflection.AssemblyName.GetAssemblyName(Path.Combine(Game,Package.Plugin)).Version.ToString(3) != Package.Version)
+                {
+                    result.Text="已安装其他版本。请在游戏内选择「含预览版」并检查更新，或从 Windows 设置卸载旧版后再安装。";
+                    return;
+                }
                 Package.Check(Game,present);
                 result.Text=present ? "本版已安装。可删除安装包，后续可从 Windows 设置卸载。" : "游戏版本匹配，可以安装。请在退出游戏后操作。";
             }

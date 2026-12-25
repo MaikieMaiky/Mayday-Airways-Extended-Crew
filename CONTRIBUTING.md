@@ -60,8 +60,9 @@ git tag -a "v$version" -m "Extended Crew $version"
 | --- | --- |
 | `ExtendedCrew-Setup-v<版本>.exe` | 面向普通用户的单文件安装器 |
 | `ExtendedCrew-<版本>-win-x64.zip` | 游戏内更新器使用的发布载荷，保留给维护和兼容迁移 |
-| `ExtendedCrew-<版本>-win-x64.zip.sha256` | 构建和发布流程的内部校验文件 |
-| `update.json` | 更新器与未来下载页共用的版本清单 |
+| `update.json` | 更新器使用的版本清单，包含安装器和更新包信息 |
+
+构建生成的 `.zip.sha256` 仅供本地验证。部署前对比正式站点目录和 dist 根目录中的安装器，部署后从网页和 GitHub 分别下载并与正式文件逐字节比对。检查网页在手机和桌面宽度下的四张截图、角色切换和下载按钮。用旧版更新器在独立目录验证预览通道升级。
 
 ## 更新测试
 

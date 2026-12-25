@@ -179,7 +179,17 @@ namespace Doorstop
                 var initialMainButton = (UIButton)Read(initialUpdates, "_menuOpen");
                 if (initialMainButton == null || !initialMainButton.gameObject.activeInHierarchy)
                     throw new Exception("Main menu Crew Center entry is not active");
-                Log("PASS active main menu Crew Center entry");
+                initialMainButton.onClick();
+                var center = (UIScreen)Read(initialUpdates,"_center");
+                if (UIRoot.Instance.TopScreen != center || !((UIButton)Read(center,"_remove")).gameObject.activeInHierarchy ||
+                    !((UIButton)Read(center,"_action")).gameObject.activeInHierarchy) throw new Exception("main maintenance");
+                ((UIButton)Read(center,"_room")).onClick();
+                if (((UISelector)Read(center,"_limit")).gameObject.activeInHierarchy) throw new Exception("limit outside room");
+                ((UIButton)Read(center,"_help")).onClick();
+                if (!((UIText)Read(center,"_guide")).gameObject.activeInHierarchy) throw new Exception("help");
+                center.Back();
+                if (center.IsOpen || !UIRoot.Instance.Menu.IsOpen) throw new Exception("main back");
+                Log("PASS main menu, maintenance, read-only room, help and back");
                 if (File.Exists("ExtendedCrew.restart-test") && !File.ReadAllText("ExtendedCrew.cfg").Contains("keep comment"))
                     throw new Exception("startup rewrote config");
                 TestCapacity();
@@ -232,11 +242,12 @@ namespace Doorstop
                 var mainButton = (UIButton)Read(updates, "_menuOpen");
                 if (mainButton == null) throw new Exception("Missing main menu Crew Center entry");
                 button.onClick();
-                if (!((GameObject)Read(updates,"_panel")).activeInHierarchy) throw new Exception("Update panel");
-                var remove=(UIButton)Read(updates,"_remove");
+                var center = (UIScreen)Read(updates,"_center");
+                if (!center.IsOpen || UIRoot.Instance.TopScreen != center) throw new Exception("Crew Center");
+                var remove=(UIButton)Read(center,"_remove");
                 if (remove==null || !remove.gameObject.activeInHierarchy) throw new Exception("Missing uninstall button");
-                var centerLimit = (UISelector)Read(updates, "_limit");
-                if (centerLimit == null || centerLimit.Index != 7 || centerLimit.Count != 8)
+                var centerLimit = (UISelector)Read(center, "_limit");
+                if (centerLimit == null || centerLimit.gameObject.activeInHierarchy || centerLimit.Count != 8)
                     throw new Exception("Missing Crew Center player limit selector");
                 Log("Update panel opened through native pause button, status " + Read(updates, "_state"));
                 Log("PASS in-game uninstall button");
@@ -250,9 +261,10 @@ namespace Doorstop
                 if (File.Exists("ExtendedCrew.update-test"))
                 {
                     if ((string)Read(updates, "_state") != "invalid") throw new Exception("lost validation failure");
-                    ((UIButton)Read(updates, "_action")).onClick();
+                    ((UIButton)Read(center, "_action")).onClick();
                 }
-                ((UIButton)Read(updates, "_close")).onClick();
+                ((UIButton)Read(center, "_close")).onClick();
+                if (UIRoot.Instance.TopScreen != UIRoot.Instance.Pause) throw new Exception("pause back");
                 UIRoot.Instance.Pause.Close();
             }
             if (step == 1 || step == 2 || step == 3)
@@ -320,7 +332,8 @@ namespace Doorstop
                     if ((status == "checking" || status == "downloading") && Time.unscaledTime < 30) return;
                     if (step == 7 && status == "available")
                     {
-                        ((UIButton)Read(ui, "_action")).onClick();
+                        ((UIButton)Read(ui, "_menuOpen")).onClick();
+                        ((UIButton)Read(Read(ui,"_center"), "_action")).onClick();
                         step++;
                         return;
                     }

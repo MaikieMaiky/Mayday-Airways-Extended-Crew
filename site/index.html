@@ -43,12 +43,12 @@
           <p>把 4 人机组扩展到 <strong>8 人</strong>，让好友一起登机。</p>
           <div class="actions">
             <a class="cta" download href="@@file@@"
-              ><svg><use href="#download" /></svg>下载 Windows 版</a
+              ><svg><use href="#download" /></svg>下载 Windows 安装器</a
             ><a class="jump" href="#guide">安装指南 </a>
           </div>
           <div class="meta">
             v@@version@@ &nbsp;·&nbsp; @@channel@@ &nbsp;·&nbsp; Windows x64<span class="size">
-              &nbsp;·&nbsp; 安装器 @@size@@</span
+              &nbsp;·&nbsp; .exe · @@size@@</span
             >
           </div>
         </div>
@@ -69,23 +69,20 @@
         <div class="stub"><span class="barcode"></span><small>EC · @@version@@</small></div>
       </div>
       <section class="wrap features" id="features" aria-labelledby="features-title">
-        <div class="section-head feature-heading">
-          <div>
-            <div class="index">ON BOARD</div>
-            <h2 id="features-title">把联机功能放进一个机组中心</h2>
-          </div>
-          <p>从主界面和游戏内都能打开，房间设置、更新和卸载集中管理。</p>
-        </div>
-        <div class="feature-grid">
-          <article class="feature-card"><span class="feature-icon">08</span><h3>最多 8 人</h3><p>房主可以选择 1～8 人。原有的暂停菜单人数快捷设置继续保留。</p></article>
-          <article class="feature-card"><span class="feature-icon">▣</span><h3>机组中心</h3><p>主界面和游戏内使用同一个入口，房间设置、更新与维护放在一个窗口。</p></article>
-          <article class="feature-card"><span class="feature-icon">↻</span><h3>退出后更新</h3><p>确认下载后继续游玩，正常退出游戏时由助手完成替换。</p></article>
-          <article class="feature-card"><span class="feature-icon">⌫</span><h3>随时卸载</h3><p>可以从机组中心、Windows 应用列表或游戏目录卸载，并选择是否保留设置。</p></article>
-        </div>
-        <div class="ui-previews" aria-label="界面预览">
-          <figure class="ui-preview preview-menu"><figcaption>主界面入口</figcaption><div class="preview-brand">MAYDAY <small>AIRWAYS</small></div><div class="preview-buttons"><b>▶　开始游戏</b><span>⚙　设置</span><strong>▣　机组中心</strong><span>⇥　退出</span></div></figure>
-          <figure class="ui-preview preview-pause"><figcaption>游戏内入口</figcaption><div class="preview-title">机长菜单 <small>人数快捷设置继续保留</small></div><div class="preview-columns"><div><span>☁　普通</span><span>🔧　故障</span><strong>▣　机组中心</strong><label>房间人数上限 <b>8</b></label></div><aside>机组<br /><i>● Maikie</i><i>● Guest 02</i><i>● Guest 03</i></aside></div></figure>
-          <figure class="ui-preview preview-center"><figcaption>统一功能窗口</figcaption><div class="preview-title">机组中心 <small>v@@version@@</small></div><div class="preview-tabs"><b>房间设置</b><span>更新与维护</span><span>帮助</span></div><label>房间人数上限 <strong>8 人</strong></label><div class="preview-actions"><b>检查更新</b><strong>卸载模组</strong></div></figure>
+        <div class="index">CREW CENTER</div>
+        <h2 id="features-title">在机组中心调人数、查更新</h2>
+        <p>房主可把机组扩展到 8 人。安装模组的好友也能看到扩展后的暂停名单、平板头像和结算卡。</p>
+        <div class="tour">
+          <nav aria-label="查看功能截图">
+            <button type="button" data-shot="menu" aria-pressed="true"><strong>主菜单入口</strong>在「设置」右侧打开机组中心，无需先开房。</button>
+            <button type="button" data-shot="pause" aria-pressed="false"><strong>飞行中打开</strong>按 Esc，在机长菜单左侧点「机组中心」。原来的快捷调节仍在。</button>
+            <button type="button" data-shot="room" aria-pressed="false"><strong>调节房间人数</strong>房主可选 1～8 人，包含自己。降低上限会限制新加入的玩家，现有成员可以留下。</button>
+            <button type="button" data-shot="maintenance" aria-pressed="false"><strong>更新与卸载</strong>选择更新通道、检查新版或发起卸载。确认后正常退出游戏即可。</button>
+          </nav>
+          <figure aria-live="polite">
+            <a id="zoom" href="menu.jpg" target="_blank" rel="noopener"><img id="shot" src="menu.jpg" width="1600" height="900" alt="主菜单入口" /></a>
+            <figcaption>游戏界面实拍 · 隔离测试环境，仅展示界面层，成员为模拟连接。点击图片查看大图。</figcaption>
+          </figure>
         </div>
       </section>
       <section class="wrap guide" id="guide">
@@ -104,16 +101,16 @@
             <h3>下载单文件安装器</h3>
             <p>
               退出游戏，<a href="@@file@@" download>下载 Windows 安装器</a>。得到一个
-              <code>.exe</code> 文件，不需要解压，也不需要手动核对校验值。
+              <code>.exe</code> 文件，直接双击打开。
             </p>
           </li>
           <li>
-            <h3>双击安装器</h3>
-            <p>运行安装器。它会自动查找 Steam 游戏目录，也可以点「浏览」选择包含 <code>MaydayAirways.exe</code> 的文件夹。</p>
+            <h3>安装模组</h3>
+            <p>安装器会自动查找 Steam 游戏目录。点「安装模组」并确认，完成后可以删除安装器。</p>
           </li>
           <li>
             <h3>打开机组中心</h3>
-            <p>从主界面或游戏内打开「机组中心」。房主可以在原有位置或窗口内设置 1～8 人，更新和卸载也在这里完成。</p>
+            <p>从 Steam 启动，在「设置」右侧找到机组中心。创建好友房后，按 <kbd>Esc</kbd> 调整人数上限，再邀请好友。</p>
           </li>
         </ol>
         <ol id="guest" class="steps" hidden>
@@ -130,7 +127,6 @@
             <p>打开游戏，接受房主的好友邀请。人数上限由房主设置，好友端没有人数选择器。</p>
           </li>
         </ol>
-        <p class="trust-note">安装器和游戏内更新器会自动完成文件完整性检查。用户不需要手动比较校验值。</p>
       </section>
       <section id="update" class="updates">
         <div class="wrap">
@@ -142,10 +138,10 @@
           <div class="release">
             <h3>v@@version@@ <span>@@channel@@</span></h3>
             <p>
-              安装器完成后可以删除下载文件。支持从 Windows 设置、游戏目录或机组中心卸载。更新时会同步升级卸载程序。
+              已安装 0.2.0、0.3.1 或 0.3.2？按 Esc 打开旧版的更新窗口或机组中心，选择「含预览版」，再点「检查更新」。无需重复安装。
             </p>
             <p>
-              从主界面或游戏内打开「机组中心」→「更新与维护」→「检查更新」。默认只查稳定版。要接收预览版，请把通道切换到「含预览版」。确认下载后，正常退出游戏，等助手安装完成再启动。
+              新版可从主菜单进入「机组中心」的「更新与维护」。默认只查稳定版。确认下载后，正常退出游戏，等助手安装完成再启动。
             </p>
           </div>
         </div>
@@ -166,12 +162,12 @@
           <details>
             <summary>可以直接覆盖旧版或其他模组吗？</summary>
             <p>
-              请勿覆盖。已有 Extended Crew 时优先走游戏内更新。0.1.0 需要用原安装包先卸载。发现
+              请勿覆盖。已有 Extended Crew 时优先使用游戏内更新，或在 Windows 的已安装应用中卸载旧版后再安装。0.1.0 需要用原安装包先卸载。发现
               MorePlayer、Mayday Unlock 或其他加载器时，先检查冲突，保留原文件。
             </p>
           </details>
           <details>
-            <summary>第 5 名好友进不来怎么办？</summary>
+            <summary>第 5 位玩家进不来怎么办？</summary>
             <p>
               先检查房主的人数设置，再查看游戏目录 ExtendedCrew.log 中是否有 Steam lobby seats confirmed:
               8。记录游戏版本、实际人数及失败步骤，反馈前请遮住好友昵称和 Steam ID。

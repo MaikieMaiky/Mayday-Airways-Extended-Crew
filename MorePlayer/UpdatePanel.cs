@@ -3,9 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using Mayday;
 using Mayday.UI;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace MorePlayer
 {
@@ -16,22 +14,21 @@ namespace MorePlayer
         private static readonly string Status = Path.Combine(Root, "ExtendedCrew-Update", "status.txt");
         private static readonly string Config = Path.Combine(Root, "ExtendedCrew.update.cfg");
         private static readonly string Version = typeof(UpdatePanel).Assembly.GetName().Version.ToString(3);
-        private static readonly Vector2 Center = new Vector2(.5f, .5f);
+        private static readonly System.Reflection.FieldInfo MenuField = NativeUi.Field(typeof(UIRoot), "menu");
         private static bool Zh => Loc.Lang == "schinese";
         private static string L(string zh, string en) => Zh ? zh : en;
         private string _state = "idle", _token, _version, _digest, _notes;
-        private bool _auto = true, _preview, _failed, _lastZh;
+        private bool _auto = true, _preview, _lastZh;
         private float _next, _deadline;
-        private PauseScreen _pause;
-        private MainMenuScreen _menu;
-        private UIButton _pauseOpen, _menuOpen, _action, _close, _channel, _automatic, _remove;
+        private UIButton _pauseOpen, _menuOpen;
+        private CrewCenter _center;
+        private UIScreen _origin;
+        private RectTransform _settings;
+        private UIScreen _badMenu, _badPause;
         private static readonly string Uninstaller = Path.Combine(Root,"ExtendedCrew.Uninstall.exe");
         private Process _removal;
         private string _beforeRemoval;
         private bool _migration;
-        private GameObject _panel;
-        private UIText _headline, _body, _limitLabel;
-        private UISelector _limit;
         private bool Busy => _state == "checking" || _state == "downloading" || _state == "waiting";
 
         private static string[] ReadStatus()
@@ -171,7 +168,7 @@ namespace MorePlayer
 
         private void Update()
         {
-            if (_failed || Time.unscaledTime < _next) return;
+            if (Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + (_state == "waiting" ? 3f : .4f);
             try
             {
@@ -198,49 +195,96 @@ namespace MorePlayer
                     if (_state == "waiting" && !WorkerRunning()) SetState("expired");
                     else if (Busy && Time.unscaledTime > _deadline) SetState(_state == "waiting" ? "expired" : "offline");
                 }
-                if ((_pauseOpen != null || _menuOpen != null) && Zh != _lastZh) Refresh();
+                if (Zh != _lastZh) Refresh();
             }
             catch (Exception e) { Error(e); }
         }
 
         private void LateUpdate()
         {
-            if (_failed) return;
-            try
+            var ui = UIRoot.Instance;
+            if (ui == null) return;
+            var pause = MaxPlayersBehaviour.GetPause(ui);
+            var menu = MenuField.GetValue(ui) as MainMenuScreen;
+            if (_center != null && _center.IsOpen)
             {
-                var ui = UIRoot.Instance;
-                if (ui == null) return;
-                var pause = MaxPlayersBehaviour.GetPause(ui);
-                var menu = ui.Menu;
-                bool pauseOpen = pause != null && pause.IsOpen;
-                bool menuOpen = menu != null && menu.IsOpen;
-                if (!pauseOpen && !menuOpen)
-                {
-                    if (_panel != null && _panel.activeSelf) _panel.SetActive(false);
-                    return;
-                }
-                if (_pause != pause)
-                {
-                    if (_pauseOpen != null) Destroy(_pauseOpen.gameObject);
-                    _pauseOpen = null;
-                    _pause = pause;
-                }
-                if (_menu != menu)
-                {
-                    if (_menuOpen != null) Destroy(_menuOpen.gameObject);
-                    _menuOpen = null;
-                    _menu = menu;
-                }
-                if (_panel == null || (pause != null && _pauseOpen == null) || (menu != null && _menuOpen == null))
-                    Build(ui, pause, menu);
+                if (_origin == null || !_origin.IsOpen) _center.CloseInstant();
+                else _center.SyncRoom();
             }
-            catch (Exception e)
+            if (menu != null && menu.IsOpen && menu != _badMenu)
             {
-                _failed = true;
-                if (_panel != null) _panel.SetActive(false);
-                MaxLog.Warn("Update UI disabled: " + e);
+                try
+                {
+                    if (_menuOpen == null || !_menuOpen.transform.IsChildOf(menu.transform))
+                    {
+                        var nav = (RectTransform)NativeUi.Field(typeof(MainMenuScreen), "navCol").GetValue(menu);
+                        _settings = (RectTransform)nav.Find("Settings");
+                        if (_settings == null) throw new MissingMemberException("Settings tile");
+                        _menuOpen = Entry(nav.parent, menu, "ExtendedCrewMainMenu", 240);
+                    }
+                    // Follow the actual Settings tile during menu entrance and UI scaling.
+                    var rt = (RectTransform)_menuOpen.transform;
+                    var box = _settings.rect;
+                    rt.pivot = new Vector2(0, .5f);
+                    rt.sizeDelta = new Vector2(240, Mathf.Max(48, box.height));
+                    rt.position = _settings.TransformPoint(new Vector3(box.xMax + 18, box.center.y));
+                }
+                catch (Exception e) { _badMenu = menu; MaxLog.Warn("Main entry: " + e); }
+            }
+            if (pause != null && pause.IsOpen && pause != _badPause &&
+                (_pauseOpen == null || !_pauseOpen.transform.IsChildOf(pause.transform)))
+            {
+                try
+                {
+                    var card = (RectTransform)NativeUi.Field(typeof(UIScreen), "Card").GetValue(pause);
+                    // Keep both native columns intact. Reserve symmetric space on narrow displays.
+                    var fit = card.parent.GetComponent<UIFitScaler>();
+                    if (fit != null && fit.designSize.x < card.rect.width + 456)
+                    {
+                        fit.designSize = new Vector2(card.rect.width + 456, fit.designSize.y);
+                        fit.enabled = false;
+                        fit.enabled = true;
+                    }
+                    _pauseOpen = Entry(card, pause, "ExtendedCrewOpen", 208);
+                    UIF.At((RectTransform)_pauseOpen.transform, new Vector2(0,.5f), new Vector2(1,.5f),
+                        new Vector2(-16, 48), new Vector2(208,60));
+                    _pauseOpen.transform.SetAsFirstSibling();
+                }
+                catch (Exception e) { _badPause = pause; MaxLog.Warn("Pause entry: " + e); }
             }
         }
+
+        private string EntryText => L("机组中心", "Crew Center") + (_state == "available" ? "  •" : "");
+
+        private UIButton Entry(Transform parent, UIScreen owner, string name, float width)
+        {
+            var button = UIF.Button(parent, name, EntryText, () => Open(owner),
+                ButtonStyle.Secondary, width, 60, GlyphId.Users, 24, 16);
+            button.Label.PlainOnly().AutoSize(16);
+            return button;
+        }
+
+        private void Open(UIScreen owner)
+        {
+            if (owner == null || !owner.IsOpen) return;
+            var ui = UIRoot.Instance;
+            if (ui == null || (_center != null && _center.IsOpen)) return;
+            _origin = owner;
+            if (_center == null)
+            {
+                _center = UIScreen.Create<CrewCenter>(ui.PopupLayer, "ExtendedCrewCenter");
+                _center.RefreshContent = Refresh;
+                _center.ToggleAutomatic = () => { if (CanMaintain) { _auto = !_auto; Save(); } };
+                _center.ToggleChannel = () => { if (CanMaintain) { _preview = !_preview; Save(); } };
+                _center.Uninstall = OpenRemoval;
+                _center.Check = () => StartRequest(_state == "available");
+            }
+            _center.ShowRoomFirst = owner is PauseScreen && Mirror.NetworkServer.active &&
+                (_state == "idle" || _state == "current" || _state == "recent");
+            _center.Open();
+        }
+
+        private bool CanMaintain => !Busy && _removal == null && _state != "recovery";
 
         private void Error(Exception e)
         {
@@ -252,119 +296,22 @@ namespace MorePlayer
         {
             _state = value;
             MaxLog.Info("Update status: " + value);
-            if (_pauseOpen != null || _menuOpen != null) Refresh();
-        }
-
-        private static UIButton Button(Transform root, string name, Action click, ButtonStyle style,
-            float x, float y, float width, float height)
-        {
-            var b = UIF.Button(root,name," ",click,style,width,height,null,21f,14f);
-            UIF.At((RectTransform)b.transform,Center,new Vector2(x,y),new Vector2(width,height));
-            b.Label.PlainOnly().AutoSize(14);
-            return b;
-        }
-
-        private static float ButtonWidth(UIButton button, float fallback)
-        {
-            var rt = button == null ? null : button.GetComponent<RectTransform>();
-            return rt != null && rt.rect.width > 120f ? rt.rect.width : fallback;
-        }
-
-        private void Build(UIRoot ui, PauseScreen pause, MainMenuScreen menu)
-        {
-            _pause = pause;
-            _menu = menu;
-            if (pause != null && _pauseOpen == null)
-            {
-                var invite = MaxPlayersBehaviour.GetInvite(pause);
-                var col = invite == null ? null : invite.transform.parent;
-                if (col != null)
-                {
-                    var row = UIF.Row(col, "ExtendedCrewPauseRow", 56f, 8f, UIF.Pad(0));
-                    if (row != null)
-                    {
-                        _pauseOpen = UIF.Button(row, "ExtendedCrewOpen", L("▣  机组中心", "▣  Crew Center"),
-                            () => { _panel.SetActive(true); Refresh(); }, ButtonStyle.Secondary,
-                            ButtonWidth(invite, 300f), 52f, null, 21f, 14f);
-                        _pauseOpen.Label.PlainOnly().AutoSize(14);
-                        MaxLog.Info("Crew Center pause entry added");
-                    }
-                }
-            }
-            if (menu != null && _menuOpen == null)
-            {
-                var nav = NativeUi.Field(typeof(MainMenuScreen), "navCol").GetValue(menu) as RectTransform;
-                var quit = NativeUi.Field(typeof(MainMenuScreen), "quitBtn").GetValue(menu) as UIButton;
-                if (nav != null)
-                {
-                    var row = UIF.Row(nav, "ExtendedCrewMainMenuRow", 56f, 8f, UIF.Pad(0));
-                    if (row != null)
-                    {
-                        _menuOpen = UIF.Button(row, "ExtendedCrewMainMenu", L("▣  机组中心", "▣  Crew Center"),
-                            () => { _panel.SetActive(true); Refresh(); }, ButtonStyle.Secondary,
-                            ButtonWidth(quit, 300f), 52f, null, 21f, 14f);
-                        _menuOpen.Label.PlainOnly().AutoSize(14);
-                        if (quit != null && quit.transform.parent == nav)
-                            row.SetSiblingIndex(Mathf.Max(0, quit.transform.GetSiblingIndex()));
-                        MaxLog.Info("Crew Center main menu entry added");
-                    }
-                }
-            }
-            if (_panel != null) return;
-            var layer = ui.PopupLayer ?? ui.ScreenLayer;
-            var dim = UIF.Dimmer(layer,.65f);
-            _panel = dim.gameObject;
-            _panel.SetActive(false);
-            var card = UIF.Panel(dim.transform,"ExtendedCrewUpdateCard",UITheme.Paper,24f,true,true).Root;
-            UIF.At(card,Center,Vector2.zero,new Vector2(720,500));
-            var titleText = UIF.Text(card,"Name","CREW CENTER   /   v" + Version,21,UITheme.TealDk,
-                TextAlignmentOptions.Left,true,false);
-            UIF.At(titleText.Rect,Center,new Vector2(0,198),new Vector2(636,34));
-            _headline = UIF.Text(card,"Status","",34,UITheme.Ink,TextAlignmentOptions.Left,true,false).PlainOnly();
-            _headline.AutoSize(21);
-            UIF.At(_headline.Rect,Center,new Vector2(0,144),new Vector2(636,54));
-            _body = UIF.Text(card,"Description","",21,UITheme.InkSoft,TextAlignmentOptions.TopLeft,false,true).PlainOnly();
-            _body.AutoSize(15);
-            UIF.At(_body.Rect,Center,new Vector2(0,43),new Vector2(636,104));
-            _limitLabel = UIF.Text(card,"LimitLabel",L("房间人数上限", "Player limit"),18,UITheme.Ink,
-                TextAlignmentOptions.Left,true,false).PlainOnly();
-            _limitLabel.AutoSize(14);
-            UIF.At(_limitLabel.Rect,Center,new Vector2(-203,-45),new Vector2(190,38));
-            _limit = UIF.Selector(card,"CrewCenterLimit",LimitOptions(),LimitIndex(),OnPanelLimitChanged,180f);
-            if (_limit != null)
-            {
-                _limit.wrap = false;
-                UIF.At((RectTransform)_limit.transform,Center,new Vector2(80,-45),new Vector2(180,44));
-            }
-            _automatic = Button(card,"Auto",() => { if (!Busy && _removal == null && _state != "recovery") { _auto = !_auto; Save(); } },
-                ButtonStyle.Secondary,-153,-112,288,44);
-            _channel = Button(card,"Channel",() => { if (!Busy && _removal == null && _state != "recovery") { _preview = !_preview; Save(); } },
-                ButtonStyle.Secondary,153,-112,288,44);
-            _close = Button(card,"Back",() => _panel.SetActive(false),ButtonStyle.Ghost,-246,-191,102,54);
-            _remove = Button(card,"Uninstall",OpenRemoval,ButtonStyle.Secondary,-98,-191,174,54);
-            _action = Button(card,"Check",() => StartRequest(_state == "available"),ButtonStyle.Primary,148,-191,298,54);
             Refresh();
-            MaxLog.Info("Crew Center panel ready");
-        }
-
-        private static string[] LimitOptions()
-        {
-            var opts = new string[MaxPlayersCore.MaxLimit - MaxPlayersCore.MinLimit + 1];
-            for (int i = 0; i < opts.Length; i++) opts[i] = (MaxPlayersCore.MinLimit + i).ToString();
-            return opts;
-        }
-
-        private static int LimitIndex() => Mathf.Clamp(MaxPlayersCore.Limit - MaxPlayersCore.MinLimit, 0,
-            MaxPlayersCore.MaxLimit - MaxPlayersCore.MinLimit);
-
-        private void OnPanelLimitChanged(int index)
-        {
-            if (Mirror.NetworkServer.active) MaxPlayersCore.SetLimit(MaxPlayersCore.MinLimit + index);
         }
 
         private void Refresh()
         {
+            // A destroyed menu must not turn an update result into another state change.
+            try { RefreshView(); }
+            catch (Exception e) { MaxLog.Warn("Crew Center refresh: " + e.Message); }
+        }
+
+        private void RefreshView()
+        {
             _lastZh = Zh;
+            if (_pauseOpen != null) _pauseOpen.Label.Text = EntryText;
+            if (_menuOpen != null) _menuOpen.Label.Text = EntryText;
+            if (_center == null || !_center.IsOpen) return;
             bool offer = _state == "available";
             string headline = L("检查更新","Check for updates");
             string body = L("从 GitHub 检查适用于当前游戏的版本。下载前会征求你的确认。",
@@ -408,30 +355,9 @@ namespace MorePlayer
                     body = L("请检查游戏目录中的 ExtendedCrew-Update 备份。","Check the ExtendedCrew-Update folder for backups."); break;
                 case "failed": headline = L("更新失败，请检查文件权限","Update failed. Check write access."); break;
             }
-            if (_pauseOpen != null) _pauseOpen.Label.Text = L("机组中心","Crew Center");
-            if (_menuOpen != null) _menuOpen.Label.Text = L("机组中心","Crew Center");
-            _headline.Text = headline;
-            _body.Text = body;
-            if (_limitLabel != null) _limitLabel.Text = L("房间人数上限", "Player limit");
-            if (_limit != null)
-            {
-                int want = LimitIndex();
-                if (_limit.Index != want) _limit.SetIndex(want);
-                var selectable = _limit.GetComponent<Selectable>();
-                if (selectable != null)
-                    selectable.interactable = Mirror.NetworkServer.active && !Busy && _removal == null && _state != "recovery";
-            }
-            _channel.Label.Text = _preview ? L("通道 · 含预览版","Include previews") : L("通道 · 稳定版","Stable only");
-            _automatic.Label.Text = _auto ? L("启动检查 · 开","Check on launch · On") : L("启动检查 · 关","Check on launch · Off");
-            _close.Label.Text = L("返回","Back");
-            _action.Label.Text = offer ? L("下载并在退出后安装","Download and install on exit") :
-                Busy ? headline : L("检查更新","Check for updates");
-            _remove.Label.Text = L("退出后卸载","Uninstall on exit");
-            bool enabled = !Busy && _removal == null && _state != "recovery";
-            _remove.SetInteractable(enabled);
-            _channel.SetInteractable(enabled);
-            _automatic.SetInteractable(enabled);
-            _action.SetInteractable(enabled);
+            _center.UpdateContent(Version, headline, body, _auto, _preview, CanMaintain,
+                offer ? L("下载并在退出后安装", "Download and install on exit") :
+                Busy ? headline : L("检查更新", "Check for updates"));
         }
     }
 }
