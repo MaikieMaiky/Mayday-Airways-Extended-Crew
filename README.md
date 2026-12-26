@@ -20,7 +20,7 @@
 
 ## 安装
 
-1. 完全退出游戏。从[下载页](https://mayday-extended-crew.humaneplum512.chatgpt.site/)或 [GitHub Releases](https://github.com/MaikieMaiky/Mayday-Airways-Extended-Crew/releases) 下载单文件安装器 `ExtendedCrew-Setup-v0.3.4.exe`。GitHub 的 **Source code** 压缩包仅用于开发。
+1. 完全退出游戏。从[下载页](https://mayday-extended-crew.pages.dev/)或 [GitHub Releases](https://github.com/MaikieMaiky/Mayday-Airways-Extended-Crew/releases) 下载单文件安装器 `ExtendedCrew-Setup-v0.3.4.exe`。GitHub 的 **Source code** 压缩包仅用于开发。
 2. 双击安装器。它会自动查找 Steam 库中的 Mayday Airways，也可以点「浏览」选择包含 `MaydayAirways.exe` 的文件夹。
 3. 点击「安装模组」并确认。安装器会自动完成文件完整性检查和冲突检查，成功后可删除安装器。
 4. 从 Steam 启动游戏。主界面和游戏内都可以打开「机组中心」，房主可以建房后在 Esc 菜单或机组中心内设置 1～8 人。

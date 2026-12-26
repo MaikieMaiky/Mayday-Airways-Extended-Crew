@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <Version>0.3.4</Version>
-    <PagesHost>extended-crew.invalid</PagesHost>
+    <PagesHost>mayday-extended-crew.pages.dev</PagesHost>
     <ReleaseNotes>优先从官网下载更新，连接失败时自动切换到 GitHub。 / Updates use the website first, with GitHub as a fallback.</ReleaseNotes>
     <ReleaseChannel>preview</ReleaseChannel>
     <SupportedGameVersion>1.0.4</SupportedGameVersion>
