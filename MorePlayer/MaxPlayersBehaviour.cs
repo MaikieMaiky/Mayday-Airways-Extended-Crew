@@ -114,6 +114,7 @@ namespace MorePlayer
 
             // Enforce the cap on every layer the vanilla build would otherwise clamp back to 4.
             MaxPlayersCore.Apply();
+            NetworkDiagnostics.Tick();
         }
 
         private void RefreshSelector(PauseScreen pause)
