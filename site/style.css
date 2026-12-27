@@ -48,6 +48,11 @@ button {
   border: 0;
   cursor: pointer;
   background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 :focus-visible {
   outline: 3px solid #e7860a;
@@ -343,9 +348,13 @@ h1 span {
   color: #41566c;
   line-height: 1.55;
   border-left: 4px solid var(--line);
+  background: #f9fbfc;
+  border-radius: 8px;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
 }
 .tour button[aria-pressed="true"] {background: #e6f2f7; border-color: var(--orange);}
 .tour button:hover {background: #edf3f7;}
+.tour button:active {transform: translateY(1px);}
 .tour strong {display: block; color: var(--ink); font-size: 1.15rem; margin-bottom: 4px;}
 .tour figure {margin: 0; min-width: 0;}
 .tour img {width: 100%; height: auto; display:block; border-radius: 12px;}
@@ -383,11 +392,14 @@ h2 {
   border-radius: 45px;
   font-weight: 600;
   font-size: 15px;
+  transition: background-color 0.15s, color 0.15s, transform 0.15s;
 }
 .roles button[aria-pressed="true"] {
   color: white;
   background: var(--ink);
 }
+.roles button:hover:not([aria-pressed="true"]) {background: #dce5ea;}
+.roles button:active {transform: translateY(1px);}
 .steps {
   list-style: none;
   display: grid;
