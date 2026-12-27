@@ -51,7 +51,10 @@ namespace MorePlayer
             _room = Button(Card,"Room",() => Page(_room),-228,149,204);
             _maintenance = Button(Card,"Maintenance",() => Page(_maintenance),0,149,228);
             _help = Button(Card,"Help",() => Page(_help),228,149,204);
-            _close = Button(Card,"Back",Close,-259,-222,142,ButtonStyle.Ghost);
+            // Ghost shares the card surface and makes the navigation action hard to discover.
+            // Secondary keeps the native hover, pressed and disabled states while adding a
+            // distinct button surface that remains consistent with the rest of the menu.
+            _close = Button(Card,"Back",Close,-259,-222,142,ButtonStyle.Secondary);
 
             _roomPage = UIF.Stretch(UIF.Rect("RoomPage",Card));
             _limitLabel = Text(_roomPage,"LimitLabel",45,28,58,true);
